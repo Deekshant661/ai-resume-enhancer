@@ -8,6 +8,7 @@ import {
   llmScoreAndGaps,
 } from "@/lib/llm";
 import { LLMError } from "@/lib/llm/provider";
+import { saveOptimization } from "@/lib/history";
 import { clientIp, rateLimit } from "@/lib/rate-limit";
 import { OptimizationResultSchema } from "@/lib/schema";
 
@@ -76,6 +77,13 @@ export async function POST(req: Request) {
       reorderSuggestions: rewrite.reorderSuggestions,
       tailoredSummary: rewrite.tailoredSummary,
       coverLetter: coverLetter.coverLetter,
+    });
+
+    // Optional, flag-gated history: stores scores/counts only, never content.
+    void saveOptimization({
+      jobTitle: body.jobDescription.split("\n")[0]?.trim().slice(0, 120) ?? "",
+      company: "",
+      result,
     });
 
     return NextResponse.json({ resume, result });

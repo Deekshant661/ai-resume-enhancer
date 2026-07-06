@@ -63,10 +63,10 @@ Tick items as they pass their verification step. Commit after each passing phase
 - [x] Commit
 
 ## Phase 8 — Optional history (Supabase)
-- [ ] Behind ENABLE_HISTORY flag
-- [ ] /supabase migration SQL
-- [ ] VERIFY: app runs with flag off
-- [ ] Commit
+- [x] Behind ENABLE_HISTORY flag (stores scores/counts only — never resume/JD content)
+- [x] /supabase/migrations/0001_history.sql (+ GET /api/history)
+- [x] VERIFY: app runs with flag off (history route reports disabled; optimize unaffected)
+- [x] Commit
 
 ## Phase 9 — Docs & deploy
 - [ ] README: local setup, Vercel deploy, free Groq/Gemini keys, free-tier limits, env vars
