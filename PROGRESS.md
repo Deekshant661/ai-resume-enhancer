@@ -29,9 +29,9 @@ Tick items as they pass their verification step. Commit after each passing phase
 - [x] Commit
 
 ## Phase 4 — ATS scoring
-- [ ] src/lib/ats/score.ts (deterministic overlap + LLM blend, 0–100 + sub-scores)
-- [ ] VERIFY: higher overlap → higher score
-- [ ] Commit
+- [x] src/lib/ats/score.ts (deterministic overlap + LLM blend, 0–100 + sub-scores)
+- [x] VERIFY: higher overlap → higher score (`npx tsx scripts/test-ats.ts`: strong 63 > mid 19 > weak 16)
+- [x] Commit
 
 ## Phase 5 — API routes
 - [ ] POST /api/parse
