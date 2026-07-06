@@ -1,0 +1,78 @@
+# PROGRESS — AI Resume Copilot
+
+Tick items as they pass their verification step. Commit after each passing phase.
+
+## Phase 0 — Scaffold
+- [x] create-next-app (TS, App Router, Tailwind, ESLint, src dir)
+- [x] shadcn/ui init + components (button, card, tabs, textarea, input, badge, progress, dialog, tooltip, skeleton, sonner)
+- [x] .env.example, .gitignore, PROGRESS.md, git init
+- [x] VERIFY: `npm run dev` boots clean (HTTP 200)
+- [x] Commit
+
+## Phase 1 — Domain model & schemas
+- [ ] src/lib/schema.ts (Resume, JobDescription, OptimizationResult) + inferred types
+- [ ] VERIFY: `npx tsc --noEmit` passes
+- [ ] Commit
+
+## Phase 2 — File parsing
+- [ ] src/lib/parse/pdf.ts (pdfjs-dist)
+- [ ] src/lib/parse/docx.ts (mammoth)
+- [ ] src/lib/parse/index.ts (mime + 5MB validation)
+- [ ] VERIFY: extracts non-empty text from a sample file
+- [ ] Commit
+
+## Phase 3 — LLM layer
+- [ ] src/lib/llm/provider.ts (Groq + Gemini + failover/backoff)
+- [ ] prompts: parse-resume, score-and-gaps, rewrite, cover-letter (strict JSON)
+- [ ] JSON parse + zod.safeParse + retry once
+- [ ] VERIFY: returns schema-valid objects
+- [ ] Commit
+
+## Phase 4 — ATS scoring
+- [ ] src/lib/ats/score.ts (deterministic overlap + LLM blend, 0–100 + sub-scores)
+- [ ] VERIFY: higher overlap → higher score
+- [ ] Commit
+
+## Phase 5 — API routes
+- [ ] POST /api/parse
+- [ ] POST /api/optimize
+- [ ] POST /api/export
+- [ ] rate limiting + zod validation, no content logging
+- [ ] VERIFY: curl each route returns expected shape
+- [ ] Commit
+
+## Phase 6 — UI
+- [ ] Upload/paste resume → paste JD → Optimize flow
+- [ ] Match score ring + sub-score bars
+- [ ] Gaps panel (badges)
+- [ ] Side-by-side diff with highlights
+- [ ] "Why this changed" rationale
+- [ ] Tailored summary + reorder suggestions
+- [ ] Cover letter tab
+- [ ] Export PDF / DOCX buttons
+- [ ] Loading skeletons, toasts, mobile responsive
+- [ ] VERIFY: full flow works end to end
+- [ ] Commit
+
+## Phase 7 — Export
+- [ ] src/lib/export/docx.ts (ATS-friendly)
+- [ ] src/lib/export/pdf.ts (ATS-friendly)
+- [ ] Wire to /api/export
+- [ ] VERIFY: files open correctly with optimized content
+- [ ] Commit
+
+## Phase 8 — Optional history (Supabase)
+- [ ] Behind ENABLE_HISTORY flag
+- [ ] /supabase migration SQL
+- [ ] VERIFY: app runs with flag off
+- [ ] Commit
+
+## Phase 9 — Docs & deploy
+- [ ] README: local setup, Vercel deploy, free Groq/Gemini keys, free-tier limits, env vars
+- [ ] VERIFY: `npm run build` succeeds
+- [ ] Commit
+
+---
+
+## Notes / blockers
+(Claude: log any decisions, trade-offs, or things you need from me here.)
