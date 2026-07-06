@@ -10,9 +10,9 @@ Tick items as they pass their verification step. Commit after each passing phase
 - [x] Commit
 
 ## Phase 1 — Domain model & schemas
-- [ ] src/lib/schema.ts (Resume, JobDescription, OptimizationResult) + inferred types
-- [ ] VERIFY: `npx tsc --noEmit` passes
-- [ ] Commit
+- [x] src/lib/schema.ts (Resume, JobDescription, OptimizationResult) + inferred types
+- [x] VERIFY: `npx tsc --noEmit` passes
+- [x] Commit
 
 ## Phase 2 — File parsing
 - [ ] src/lib/parse/pdf.ts (pdfjs-dist)
