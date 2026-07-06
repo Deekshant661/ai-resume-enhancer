@@ -69,11 +69,18 @@ Tick items as they pass their verification step. Commit after each passing phase
 - [x] Commit
 
 ## Phase 9 — Docs & deploy
-- [ ] README: local setup, Vercel deploy, free Groq/Gemini keys, free-tier limits, env vars
-- [ ] VERIFY: `npm run build` succeeds
-- [ ] Commit
+- [x] README: local setup, Vercel deploy, free Groq/Gemini keys, free-tier limits, env vars
+- [x] VERIFY: `npm run build` succeeds (+ `npm start` production smoke test: page 200, optimize OK)
+- [x] Commit
 
 ---
 
 ## Notes / blockers
-(Claude: log any decisions, trade-offs, or things you need from me here.)
+- **All 9 phases complete.** `npm run build`, `npm run lint`, `npx tsc --noEmit`, and all four test scripts pass.
+- **You need to paste an API key** to get real AI output: free Groq key (https://console.groq.com) → `GROQ_API_KEY` in `.env`, and/or Gemini (https://aistudio.google.com) → `GEMINI_API_KEY`. Until then, `LLM_PROVIDER=mock` runs the entire flow with a deterministic, clearly-labeled mock — that's what all automated verification used.
+- Decisions made along the way:
+  - Added a `mock` LLM provider (beyond the spec's groq/gemini) so the app is fully testable/demoable with zero keys.
+  - Export libs + `/api/export` were built in Phase 5 (routes needed them); Phase 7 added the content round-trip verification.
+  - `pdfjs-dist`/`mammoth`/`docx`/`pdf-lib` are marked `serverComponentsExternalPackages` in next.config.mjs — pdfjs breaks when webpack-bundled.
+  - tsconfig `target` bumped to ES2017 (Map/Set iteration); zod v4 is in use.
+  - History (Phase 8) stores scores/counts only — never resume/JD content — per the no-content-logging guardrail.
