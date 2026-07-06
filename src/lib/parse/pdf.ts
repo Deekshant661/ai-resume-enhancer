@@ -1,0 +1,25 @@
+// Server-side PDF text extraction with pdfjs-dist (legacy build, no worker).
+import { getDocument } from "pdfjs-dist/legacy/build/pdf.mjs";
+
+export async function extractPdfText(buffer: Buffer): Promise<string> {
+  const loadingTask = getDocument({
+    data: new Uint8Array(buffer),
+    useSystemFonts: true,
+  });
+  const doc = await loadingTask.promise;
+
+  try {
+    const pages: string[] = [];
+    for (let i = 1; i <= doc.numPages; i++) {
+      const page = await doc.getPage(i);
+      const content = await page.getTextContent();
+      const line = content.items
+        .map((item) => ("str" in item ? item.str : ""))
+        .join(" ");
+      pages.push(line);
+    }
+    return pages.join("\n\n").replace(/[ \t]+/g, " ").trim();
+  } finally {
+    await loadingTask.destroy();
+  }
+}

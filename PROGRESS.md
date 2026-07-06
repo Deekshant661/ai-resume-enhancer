@@ -15,11 +15,11 @@ Tick items as they pass their verification step. Commit after each passing phase
 - [x] Commit
 
 ## Phase 2 — File parsing
-- [ ] src/lib/parse/pdf.ts (pdfjs-dist)
-- [ ] src/lib/parse/docx.ts (mammoth)
-- [ ] src/lib/parse/index.ts (mime + 5MB validation)
-- [ ] VERIFY: extracts non-empty text from a sample file
-- [ ] Commit
+- [x] src/lib/parse/pdf.ts (pdfjs-dist)
+- [x] src/lib/parse/docx.ts (mammoth)
+- [x] src/lib/parse/index.ts (mime + 5MB validation)
+- [x] VERIFY: extracts non-empty text from a sample file (`npx tsx scripts/test-parse.ts`)
+- [x] Commit
 
 ## Phase 3 — LLM layer
 - [ ] src/lib/llm/provider.ts (Groq + Gemini + failover/backoff)
