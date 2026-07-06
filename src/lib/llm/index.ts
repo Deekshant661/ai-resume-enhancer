@@ -1,0 +1,79 @@
+import {
+  CoverLetterResultSchema,
+  ResumeSchema,
+  RewriteResultSchema,
+  ScoreAndGapsSchema,
+  type CoverLetterResult,
+  type Gap,
+  type Resume,
+  type RewriteResult,
+  type ScoreAndGaps,
+} from "@/lib/schema";
+import { completeJson } from "./json";
+import type { LLMProvider } from "./provider";
+import { COVER_LETTER_SYSTEM, coverLetterUser } from "./prompts/cover-letter";
+import { PARSE_RESUME_SYSTEM, parseResumeUser } from "./prompts/parse-resume";
+import { REWRITE_SYSTEM, rewriteUser } from "./prompts/rewrite";
+import {
+  SCORE_AND_GAPS_SYSTEM,
+  scoreAndGapsUser,
+} from "./prompts/score-and-gaps";
+
+export async function llmParseResume(
+  rawText: string,
+  providers?: LLMProvider[],
+): Promise<Resume> {
+  return completeJson(
+    ResumeSchema,
+    { system: PARSE_RESUME_SYSTEM, user: parseResumeUser(rawText) },
+    providers,
+  );
+}
+
+export async function llmScoreAndGaps(
+  resume: Resume,
+  jdText: string,
+  providers?: LLMProvider[],
+): Promise<ScoreAndGaps> {
+  return completeJson(
+    ScoreAndGapsSchema,
+    {
+      system: SCORE_AND_GAPS_SYSTEM,
+      user: scoreAndGapsUser(JSON.stringify(resume), jdText),
+    },
+    providers,
+  );
+}
+
+export async function llmRewrite(
+  resume: Resume,
+  jdText: string,
+  gaps: Gap[],
+  providers?: LLMProvider[],
+): Promise<RewriteResult> {
+  return completeJson(
+    RewriteResultSchema,
+    {
+      system: REWRITE_SYSTEM,
+      user: rewriteUser(JSON.stringify(resume), jdText, JSON.stringify(gaps)),
+      temperature: 0.4,
+    },
+    providers,
+  );
+}
+
+export async function llmCoverLetter(
+  resume: Resume,
+  jdText: string,
+  providers?: LLMProvider[],
+): Promise<CoverLetterResult> {
+  return completeJson(
+    CoverLetterResultSchema,
+    {
+      system: COVER_LETTER_SYSTEM,
+      user: coverLetterUser(JSON.stringify(resume), jdText),
+      temperature: 0.5,
+    },
+    providers,
+  );
+}

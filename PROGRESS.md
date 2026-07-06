@@ -22,11 +22,11 @@ Tick items as they pass their verification step. Commit after each passing phase
 - [x] Commit
 
 ## Phase 3 — LLM layer
-- [ ] src/lib/llm/provider.ts (Groq + Gemini + failover/backoff)
-- [ ] prompts: parse-resume, score-and-gaps, rewrite, cover-letter (strict JSON)
-- [ ] JSON parse + zod.safeParse + retry once
-- [ ] VERIFY: returns schema-valid objects
-- [ ] Commit
+- [x] src/lib/llm/provider.ts (Groq + Gemini + failover/backoff)
+- [x] prompts: parse-resume, score-and-gaps, rewrite, cover-letter (strict JSON)
+- [x] JSON parse + zod.safeParse + retry once
+- [x] VERIFY: returns schema-valid objects (`npx tsx scripts/test-llm.ts`, mock provider; real-key smoke test auto-runs when a key is set)
+- [x] Commit
 
 ## Phase 4 — ATS scoring
 - [ ] src/lib/ats/score.ts (deterministic overlap + LLM blend, 0–100 + sub-scores)
