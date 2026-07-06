@@ -1,101 +1,147 @@
-import Image from "next/image";
+"use client";
+
+import { Button } from "@/components/ui/button";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import { Textarea } from "@/components/ui/textarea";
+import { LoadingDashboard } from "@/components/loading-dashboard";
+import { ResultsDashboard } from "@/components/results-dashboard";
+import { ResumeInput } from "@/components/resume-input";
+import { useAppStore } from "@/store/app-store";
+import type { OptimizationResult, Resume } from "@/lib/schema";
+import { Sparkles } from "lucide-react";
+import { toast } from "sonner";
+
+const MIN_RESUME_CHARS = 80;
+const MIN_JD_CHARS = 50;
 
 export default function Home() {
-  return (
-    <div className="grid grid-rows-[20px_1fr_20px] items-center justify-items-center min-h-screen p-8 pb-20 gap-16 sm:p-20 font-[family-name:var(--font-geist-sans)]">
-      <main className="flex flex-col gap-8 row-start-2 items-center sm:items-start">
-        <Image
-          className="dark:invert"
-          src="https://nextjs.org/icons/next.svg"
-          alt="Next.js logo"
-          width={180}
-          height={38}
-          priority
-        />
-        <ol className="list-inside list-decimal text-sm text-center sm:text-left font-[family-name:var(--font-geist-mono)]">
-          <li className="mb-2">
-            Get started by editing{" "}
-            <code className="bg-black/[.05] dark:bg-white/[.06] px-1 py-0.5 rounded font-semibold">
-              src/app/page.tsx
-            </code>
-            .
-          </li>
-          <li>Save and see your changes instantly.</li>
-        </ol>
+  const {
+    resumeText,
+    jdText,
+    phase,
+    setJdText,
+    startOptimizing,
+    setResults,
+    failOptimizing,
+  } = useAppStore();
 
-        <div className="flex gap-4 items-center flex-col sm:flex-row">
-          <a
-            className="rounded-full border border-solid border-transparent transition-colors flex items-center justify-center bg-foreground text-background gap-2 hover:bg-[#383838] dark:hover:bg-[#ccc] text-sm sm:text-base h-10 sm:h-12 px-4 sm:px-5"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="https://nextjs.org/icons/vercel.svg"
-              alt="Vercel logomark"
-              width={20}
-              height={20}
-            />
-            Deploy now
-          </a>
-          <a
-            className="rounded-full border border-solid border-black/[.08] dark:border-white/[.145] transition-colors flex items-center justify-center hover:bg-[#f2f2f2] dark:hover:bg-[#1a1a1a] hover:border-transparent text-sm sm:text-base h-10 sm:h-12 px-4 sm:px-5 sm:min-w-44"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Read our docs
-          </a>
+  const canOptimize =
+    resumeText.trim().length >= MIN_RESUME_CHARS &&
+    jdText.trim().length >= MIN_JD_CHARS;
+
+  const optimize = async () => {
+    startOptimizing();
+    try {
+      const res = await fetch("/api/optimize", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          resumeText: resumeText.trim(),
+          jobDescription: jdText.trim(),
+        }),
+      });
+      const data = (await res.json()) as
+        | { resume: Resume; result: OptimizationResult }
+        | { error: string };
+      if (!res.ok || "error" in data) {
+        throw new Error(
+          "error" in data ? data.error : "Optimization failed. Try again.",
+        );
+      }
+      setResults(data.resume, data.result);
+    } catch (err) {
+      const message =
+        err instanceof Error ? err.message : "Optimization failed. Try again.";
+      failOptimizing(message);
+      toast.error(message);
+    }
+  };
+
+  return (
+    <main className="mx-auto min-h-screen w-full max-w-6xl px-4 py-10 sm:px-6">
+      <header className="mb-10 text-center">
+        <div className="mb-3 inline-flex items-center gap-2 rounded-full border bg-muted/50 px-3 py-1 text-xs font-medium text-muted-foreground">
+          <Sparkles className="h-3.5 w-3.5" />
+          AI Resume Copilot
         </div>
-      </main>
-      <footer className="row-start-3 flex gap-6 flex-wrap items-center justify-center">
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="https://nextjs.org/icons/file.svg"
-            alt="File icon"
-            width={16}
-            height={16}
-          />
-          Learn
-        </a>
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="https://nextjs.org/icons/window.svg"
-            alt="Window icon"
-            width={16}
-            height={16}
-          />
-          Examples
-        </a>
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://nextjs.org?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="https://nextjs.org/icons/globe.svg"
-            alt="Globe icon"
-            width={16}
-            height={16}
-          />
-          Go to nextjs.org →
-        </a>
-      </footer>
-    </div>
+        <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">
+          Tailor your resume to any job in seconds
+        </h1>
+        <p className="mx-auto mt-3 max-w-2xl text-muted-foreground">
+          Get an ATS match score, find skill gaps, rewrite weak sections with
+          full transparency, and export a polished resume — without ever
+          fabricating your experience.
+        </p>
+      </header>
+
+      {phase === "results" ? (
+        <ResultsDashboard />
+      ) : phase === "optimizing" ? (
+        <LoadingDashboard />
+      ) : (
+        <div className="space-y-6">
+          <div className="grid gap-6 md:grid-cols-2">
+            <Card>
+              <CardHeader>
+                <CardTitle>1. Your resume</CardTitle>
+                <CardDescription>
+                  Upload a PDF/DOCX or paste the text
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                <ResumeInput />
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader>
+                <CardTitle>2. The job description</CardTitle>
+                <CardDescription>
+                  Paste the posting you&apos;re applying to
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                <Textarea
+                  value={jdText}
+                  onChange={(e) => setJdText(e.target.value)}
+                  placeholder="Paste the full job description here…"
+                  className="min-h-56 resize-y"
+                />
+                <p className="mt-1 text-xs text-muted-foreground">
+                  {jdText.length.toLocaleString()} characters
+                </p>
+              </CardContent>
+            </Card>
+          </div>
+
+          <div className="flex flex-col items-center gap-2">
+            <Button
+              size="lg"
+              className="px-10"
+              disabled={!canOptimize}
+              onClick={() => void optimize()}
+            >
+              <Sparkles className="mr-2 h-4 w-4" />
+              Optimize my resume
+            </Button>
+            {!canOptimize && (
+              <p className="text-xs text-muted-foreground">
+                Add your resume ({MIN_RESUME_CHARS}+ characters) and the job
+                description ({MIN_JD_CHARS}+ characters) to continue.
+              </p>
+            )}
+            <p className="text-xs text-muted-foreground">
+              Your resume is processed in memory and never stored or logged.
+            </p>
+          </div>
+        </div>
+      )}
+    </main>
   );
 }

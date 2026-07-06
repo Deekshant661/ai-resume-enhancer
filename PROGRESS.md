@@ -43,17 +43,17 @@ Tick items as they pass their verification step. Commit after each passing phase
 - Note: added `LLM_PROVIDER=mock` deterministic provider so the app runs end-to-end with zero API keys; export libs built here and re-verified in Phase 7.
 
 ## Phase 6 — UI
-- [ ] Upload/paste resume → paste JD → Optimize flow
-- [ ] Match score ring + sub-score bars
-- [ ] Gaps panel (badges)
-- [ ] Side-by-side diff with highlights
-- [ ] "Why this changed" rationale
-- [ ] Tailored summary + reorder suggestions
-- [ ] Cover letter tab
-- [ ] Export PDF / DOCX buttons
-- [ ] Loading skeletons, toasts, mobile responsive
-- [ ] VERIFY: full flow works end to end
-- [ ] Commit
+- [x] Upload/paste resume → paste JD → Optimize flow
+- [x] Match score ring + sub-score bars (animated SVG ring)
+- [x] Gaps panel (badges, importance colors, tooltip advice)
+- [x] Side-by-side diff with highlights (+ include/exclude per change)
+- [x] "Why this changed" rationale (with placeholder-metric warning)
+- [x] Tailored summary + reorder suggestions
+- [x] Cover letter tab (with copy button)
+- [x] Export PDF / DOCX buttons
+- [x] Loading skeletons, toasts, mobile responsive
+- [x] VERIFY: full flow works end to end (dev server: page renders, PDF upload → optimize → export both formats verified via HTTP)
+- [x] Commit
 
 ## Phase 7 — Export
 - [ ] src/lib/export/docx.ts (ATS-friendly)
