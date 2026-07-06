@@ -56,11 +56,11 @@ Tick items as they pass their verification step. Commit after each passing phase
 - [x] Commit
 
 ## Phase 7 — Export
-- [ ] src/lib/export/docx.ts (ATS-friendly)
-- [ ] src/lib/export/pdf.ts (ATS-friendly)
-- [ ] Wire to /api/export
-- [ ] VERIFY: files open correctly with optimized content
-- [ ] Commit
+- [x] src/lib/export/docx.ts (ATS-friendly: single column, standard fonts, no tables)
+- [x] src/lib/export/pdf.ts (ATS-friendly, Latin-1 sanitization, page-break handling)
+- [x] Wire to /api/export
+- [x] VERIFY: files open correctly with optimized content (`npx tsx scripts/test-export.ts` — round-trips exports through the app's own parsers)
+- [x] Commit
 
 ## Phase 8 — Optional history (Supabase)
 - [ ] Behind ENABLE_HISTORY flag
