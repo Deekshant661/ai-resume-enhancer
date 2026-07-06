@@ -1,0 +1,102 @@
+import { NextResponse } from "next/server";
+import { z } from "zod";
+import { blendScores, deterministicScore } from "@/lib/ats/score";
+import {
+  llmCoverLetter,
+  llmParseResume,
+  llmRewrite,
+  llmScoreAndGaps,
+} from "@/lib/llm";
+import { LLMError } from "@/lib/llm/provider";
+import { clientIp, rateLimit } from "@/lib/rate-limit";
+import { OptimizationResultSchema } from "@/lib/schema";
+
+export const runtime = "nodejs";
+export const maxDuration = 60;
+
+const BodySchema = z.object({
+  resumeText: z.string().min(80).max(50_000),
+  jobDescription: z.string().min(50).max(50_000),
+});
+
+export async function POST(req: Request) {
+  const limit = rateLimit("optimize", clientIp(req), {
+    capacity: 4,
+    refillPerMinute: 2,
+  });
+  if (!limit.ok) {
+    return NextResponse.json(
+      { error: "Too many optimization requests. Please wait a moment." },
+      {
+        status: 429,
+        headers: { "Retry-After": String(limit.retryAfterSeconds) },
+      },
+    );
+  }
+
+  let body: z.infer<typeof BodySchema>;
+  try {
+    const parsed = BodySchema.safeParse(await req.json());
+    if (!parsed.success) {
+      return NextResponse.json(
+        {
+          error:
+            "Invalid input. Resume text must be at least 80 characters and the job description at least 50.",
+        },
+        { status: 400 },
+      );
+    }
+    body = parsed.data;
+  } catch {
+    return NextResponse.json({ error: "Invalid JSON body." }, { status: 400 });
+  }
+
+  try {
+    const resume = await llmParseResume(body.resumeText);
+
+    const [scoreAndGaps, coverLetter] = await Promise.all([
+      llmScoreAndGaps(resume, body.jobDescription),
+      llmCoverLetter(resume, body.jobDescription),
+    ]);
+
+    const rewrite = await llmRewrite(
+      resume,
+      body.jobDescription,
+      scoreAndGaps.gaps,
+    );
+
+    const det = deterministicScore(resume, body.jobDescription, body.resumeText);
+    const blended = blendScores(det, scoreAndGaps);
+
+    const result = OptimizationResultSchema.parse({
+      overallScore: blended.overallScore,
+      subScores: blended.subScores,
+      gaps: scoreAndGaps.gaps,
+      changes: rewrite.changes,
+      reorderSuggestions: rewrite.reorderSuggestions,
+      tailoredSummary: rewrite.tailoredSummary,
+      coverLetter: coverLetter.coverLetter,
+    });
+
+    return NextResponse.json({ resume, result });
+  } catch (err) {
+    // Never log resume/JD content — only the error class/message.
+    console.error(
+      "optimize failed:",
+      err instanceof Error ? `${err.name}: ${err.message}` : "unknown error",
+    );
+    if (err instanceof LLMError && err.message.includes("No LLM provider")) {
+      return NextResponse.json(
+        {
+          error:
+            "No AI provider configured. Set GROQ_API_KEY or GEMINI_API_KEY on the server (or LLM_PROVIDER=mock for a keyless demo).",
+        },
+        { status: 503 },
+      );
+    }
+    return NextResponse.json(
+      { error: "Optimization failed. Please try again in a moment." },
+      { status: 502 },
+    );
+  }
+}

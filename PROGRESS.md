@@ -34,12 +34,13 @@ Tick items as they pass their verification step. Commit after each passing phase
 - [x] Commit
 
 ## Phase 5 — API routes
-- [ ] POST /api/parse
-- [ ] POST /api/optimize
-- [ ] POST /api/export
-- [ ] rate limiting + zod validation, no content logging
-- [ ] VERIFY: curl each route returns expected shape
-- [ ] Commit
+- [x] POST /api/parse (multipart file or JSON text)
+- [x] POST /api/optimize (parse → score+gaps ∥ cover letter → rewrite → blended score)
+- [x] POST /api/export (pdf/docx binary with attachment headers)
+- [x] rate limiting + zod validation, no content logging
+- [x] VERIFY: curl each route returns expected shape (mock provider; 429 after bucket empties)
+- [x] Commit
+- Note: added `LLM_PROVIDER=mock` deterministic provider so the app runs end-to-end with zero API keys; export libs built here and re-verified in Phase 7.
 
 ## Phase 6 — UI
 - [ ] Upload/paste resume → paste JD → Optimize flow

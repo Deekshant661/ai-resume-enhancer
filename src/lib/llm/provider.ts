@@ -127,7 +127,13 @@ export class GeminiProvider implements LLMProvider {
 /* Provider chain with retry/backoff + failover                        */
 /* ------------------------------------------------------------------ */
 
-function buildChain(): LLMProvider[] {
+async function buildChain(): Promise<LLMProvider[]> {
+  const primaryEnv = (process.env.LLM_PROVIDER ?? "groq").toLowerCase();
+  if (primaryEnv === "mock") {
+    const { MockLLMProvider } = await import("./mock");
+    return [new MockLLMProvider()];
+  }
+
   const groqKey = process.env.GROQ_API_KEY;
   const geminiKey = process.env.GEMINI_API_KEY;
   const groq: LLMProvider | null = groqKey ? new GroqProvider(groqKey) : null;
@@ -135,9 +141,8 @@ function buildChain(): LLMProvider[] {
     ? new GeminiProvider(geminiKey)
     : null;
 
-  const primary = (process.env.LLM_PROVIDER ?? "groq").toLowerCase();
   const chain = (
-    primary === "gemini" ? [gemini, groq] : [groq, gemini]
+    primaryEnv === "gemini" ? [gemini, groq] : [groq, gemini]
   ).filter((p): p is LLMProvider => p !== null);
 
   if (chain.length === 0) {
@@ -156,7 +161,7 @@ export async function complete(
   opts: CompleteOptions,
   providers?: LLMProvider[],
 ): Promise<string> {
-  const chain = providers ?? buildChain();
+  const chain = providers ?? (await buildChain());
   let lastError: unknown;
 
   for (const provider of chain) {
