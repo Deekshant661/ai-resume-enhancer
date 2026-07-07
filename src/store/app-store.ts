@@ -1,7 +1,16 @@
 import { create } from "zustand";
-import type { OptimizationResult, Resume } from "@/lib/schema";
+import { applyOptimizations } from "@/lib/apply";
+import { DEFAULT_SECTION_ORDER, type SectionKey } from "@/lib/layout/sections";
+import type { FitReport, OptimizationResult, Resume } from "@/lib/schema";
 
 export type AppPhase = "input" | "optimizing" | "results";
+
+const HISTORY_LIMIT = 50;
+
+interface EditorSnapshot {
+  resume: Resume;
+  sectionOrder: SectionKey[];
+}
 
 interface AppState {
   resumeText: string;
@@ -14,6 +23,16 @@ interface AppState {
   error: string | null;
   forceOnePage: boolean;
 
+  // Phase 11 editor state. `editedResume` is the working copy; `aiResume` is
+  // the AI-optimized snapshot taken when the editor was opened (for reset +
+  // side-by-side comparison).
+  editedResume: Resume | null;
+  aiResume: Resume | null;
+  sectionOrder: SectionKey[];
+  editorFit: FitReport | null;
+  past: EditorSnapshot[];
+  future: EditorSnapshot[];
+
   setResumeText: (text: string, fileName?: string) => void;
   setJdText: (text: string) => void;
   setForceOnePage: (on: boolean) => void;
@@ -22,9 +41,17 @@ interface AppState {
   failOptimizing: (error: string) => void;
   toggleChange: (index: number) => void;
   reset: () => void;
+
+  openEditor: () => void;
+  updateEdited: (next: Resume) => void;
+  setSectionOrder: (order: SectionKey[]) => void;
+  undo: () => void;
+  redo: () => void;
+  resetToAi: () => void;
+  setEditorFit: (report: FitReport | null) => void;
 }
 
-export const useAppStore = create<AppState>((set) => ({
+export const useAppStore = create<AppState>((set, get) => ({
   resumeText: "",
   resumeFileName: "",
   jdText: "",
@@ -34,6 +61,13 @@ export const useAppStore = create<AppState>((set) => ({
   acceptedChanges: [],
   error: null,
   forceOnePage: true,
+
+  editedResume: null,
+  aiResume: null,
+  sectionOrder: [...DEFAULT_SECTION_ORDER],
+  editorFit: null,
+  past: [],
+  future: [],
 
   setResumeText: (text, fileName = "") =>
     set({ resumeText: text, resumeFileName: fileName }),
@@ -46,6 +80,12 @@ export const useAppStore = create<AppState>((set) => ({
       resume,
       result,
       acceptedChanges: result.changes.map((_, i) => i),
+      editedResume: null,
+      aiResume: null,
+      sectionOrder: [...DEFAULT_SECTION_ORDER],
+      editorFit: result.fitReport ?? null,
+      past: [],
+      future: [],
     }),
   failOptimizing: (error) => set({ phase: "input", error }),
   toggleChange: (index) =>
@@ -61,5 +101,91 @@ export const useAppStore = create<AppState>((set) => ({
       result: null,
       acceptedChanges: [],
       error: null,
+      editedResume: null,
+      aiResume: null,
+      sectionOrder: [...DEFAULT_SECTION_ORDER],
+      editorFit: null,
+      past: [],
+      future: [],
     }),
+
+  openEditor: () => {
+    const { resume, result, acceptedChanges, editedResume } = get();
+    if (editedResume || !resume || !result) return; // already open / no data
+    const ai = applyOptimizations(resume, result, acceptedChanges);
+    set({
+      aiResume: ai,
+      editedResume: JSON.parse(JSON.stringify(ai)) as Resume,
+      sectionOrder: [...DEFAULT_SECTION_ORDER],
+      past: [],
+      future: [],
+    });
+  },
+
+  updateEdited: (next) =>
+    set((s) => ({
+      editedResume: next,
+      past: s.editedResume
+        ? [...s.past, { resume: s.editedResume, sectionOrder: s.sectionOrder }].slice(
+            -HISTORY_LIMIT,
+          )
+        : s.past,
+      future: [],
+    })),
+
+  setSectionOrder: (order) =>
+    set((s) => ({
+      sectionOrder: order,
+      past: s.editedResume
+        ? [...s.past, { resume: s.editedResume, sectionOrder: s.sectionOrder }].slice(
+            -HISTORY_LIMIT,
+          )
+        : s.past,
+      future: [],
+    })),
+
+  undo: () =>
+    set((s) => {
+      const prev = s.past[s.past.length - 1];
+      if (!prev || !s.editedResume) return s;
+      return {
+        editedResume: prev.resume,
+        sectionOrder: prev.sectionOrder,
+        past: s.past.slice(0, -1),
+        future: [
+          { resume: s.editedResume, sectionOrder: s.sectionOrder },
+          ...s.future,
+        ].slice(0, HISTORY_LIMIT),
+      };
+    }),
+
+  redo: () =>
+    set((s) => {
+      const next = s.future[0];
+      if (!next || !s.editedResume) return s;
+      return {
+        editedResume: next.resume,
+        sectionOrder: next.sectionOrder,
+        future: s.future.slice(1),
+        past: [
+          ...s.past,
+          { resume: s.editedResume, sectionOrder: s.sectionOrder },
+        ].slice(-HISTORY_LIMIT),
+      };
+    }),
+
+  resetToAi: () =>
+    set((s) => {
+      if (!s.aiResume || !s.editedResume) return s;
+      return {
+        editedResume: JSON.parse(JSON.stringify(s.aiResume)) as Resume,
+        sectionOrder: [...DEFAULT_SECTION_ORDER],
+        past: [...s.past, { resume: s.editedResume, sectionOrder: s.sectionOrder }].slice(
+          -HISTORY_LIMIT,
+        ),
+        future: [],
+      };
+    }),
+
+  setEditorFit: (report) => set({ editorFit: report }),
 }));

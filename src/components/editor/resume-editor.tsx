@@ -1,0 +1,432 @@
+"use client";
+
+import { useEffect, useMemo, useRef, useState } from "react";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import {
+  ContactEditor,
+  CertificationsEditor,
+  EducationEditor,
+  ExperienceEditor,
+  ProjectsEditor,
+  SkillsEditor,
+  SummaryEditor,
+  type SectionEditorProps,
+} from "@/components/editor/section-editors";
+import { moveItem, SortableList, SortableRow } from "@/components/editor/sortable";
+import { FitBadge } from "@/components/fit-panel";
+import { findPlaceholders } from "@/lib/placeholders";
+import { DEFAULT_SECTION_ORDER, type SectionKey } from "@/lib/layout/sections";
+import type { FitReport, Resume } from "@/lib/schema";
+import { useAppStore } from "@/store/app-store";
+import {
+  FileDown,
+  Loader2,
+  Minimize2,
+  PencilLine,
+  Plus,
+  Redo2,
+  RotateCcw,
+  Trash2,
+  Undo2,
+} from "lucide-react";
+import { toast } from "sonner";
+
+const SECTION_LABEL: Record<SectionKey, string> = {
+  summary: "Professional Summary",
+  experience: "Work Experience",
+  projects: "Projects",
+  education: "Education",
+  certifications: "Certifications",
+  skills: "Skills",
+};
+
+const SECTION_COMPONENT: Record<SectionKey, (p: SectionEditorProps) => JSX.Element> = {
+  summary: SummaryEditor,
+  experience: ExperienceEditor,
+  projects: ProjectsEditor,
+  education: EducationEditor,
+  certifications: CertificationsEditor,
+  skills: SkillsEditor,
+};
+
+function sectionIsEmpty(resume: Resume, key: SectionKey): boolean {
+  switch (key) {
+    case "summary":
+      return !resume.summary.trim();
+    case "experience":
+      return resume.experience.length === 0;
+    case "projects":
+      return resume.projects.length === 0;
+    case "education":
+      return resume.education.length === 0;
+    case "certifications":
+      return resume.certifications.length === 0;
+    case "skills":
+      return resume.skills.length === 0;
+  }
+}
+
+function clearSection(draft: Resume, key: SectionKey): void {
+  switch (key) {
+    case "summary":
+      draft.summary = "";
+      break;
+    case "experience":
+      draft.experience = [];
+      break;
+    case "projects":
+      draft.projects = [];
+      break;
+    case "education":
+      draft.education = [];
+      break;
+    case "certifications":
+      draft.certifications = [];
+      break;
+    case "skills":
+      draft.skills = [];
+      break;
+  }
+}
+
+function seedSection(draft: Resume, key: SectionKey): void {
+  switch (key) {
+    case "summary":
+      draft.summary = "Professional summary tailored to the role…";
+      break;
+    case "experience":
+      draft.experience = [
+        { company: "", title: "", location: "", startDate: "", endDate: "", bullets: [""] },
+      ];
+      break;
+    case "projects":
+      draft.projects = [
+        { name: "", description: "", technologies: [], bullets: [], url: "" },
+      ];
+      break;
+    case "education":
+      draft.education = [
+        { institution: "", degree: "", field: "", startDate: "", endDate: "", details: [] },
+      ];
+      break;
+    case "certifications":
+      draft.certifications = [{ name: "", issuer: "", date: "" }];
+      break;
+    case "skills":
+      draft.skills = [];
+      break;
+  }
+}
+
+export function ResumeEditor() {
+  const {
+    editedResume,
+    result,
+    sectionOrder,
+    editorFit,
+    past,
+    future,
+    forceOnePage,
+    openEditor,
+    updateEdited,
+    setSectionOrder,
+    undo,
+    redo,
+    resetToAi,
+    setEditorFit,
+  } = useAppStore();
+
+  const [confirmDelete, setConfirmDelete] = useState<SectionKey | null>(null);
+  const [busyExport, setBusyExport] = useState<"pdf" | "docx" | null>(null);
+  const [refitting, setRefitting] = useState(false);
+
+  useEffect(() => {
+    openEditor();
+  }, [openEditor]);
+
+  const placeholders = useMemo(
+    () => (editedResume ? findPlaceholders(editedResume) : []),
+    [editedResume],
+  );
+
+  // Live one-page fit re-check, debounced. Badge only — never auto-trims
+  // the user's edits.
+  const fitTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => {
+    if (!editedResume) return;
+    if (fitTimer.current) clearTimeout(fitTimer.current);
+    fitTimer.current = setTimeout(() => {
+      void (async () => {
+        try {
+          const res = await fetch("/api/fit", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              resume: editedResume,
+              bulletMeta: result?.bulletMeta ?? [],
+              sectionOrder,
+            }),
+          });
+          if (!res.ok) return; // rate-limited or transient — keep last badge
+          const data = (await res.json()) as { fitReport: FitReport };
+          setEditorFit(data.fitReport);
+        } catch {
+          // network hiccup — keep the previous badge
+        }
+      })();
+    }, 800);
+    return () => {
+      if (fitTimer.current) clearTimeout(fitTimer.current);
+    };
+  }, [editedResume, sectionOrder, result?.bulletMeta, setEditorFit]);
+
+  if (!editedResume) return null;
+
+  const update = (mutate: (draft: Resume) => void) => {
+    const next = JSON.parse(JSON.stringify(editedResume)) as Resume;
+    mutate(next);
+    updateEdited(next);
+  };
+
+  const refit = async () => {
+    setRefitting(true);
+    try {
+      const res = await fetch("/api/fit", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          resume: editedResume,
+          bulletMeta: result?.bulletMeta ?? [],
+          sectionOrder,
+          apply: true,
+        }),
+      });
+      if (!res.ok) throw new Error("Re-fit failed.");
+      const data = (await res.json()) as { fitReport: FitReport; resume: Resume };
+      updateEdited(data.resume);
+      setEditorFit(data.fitReport);
+      const n = data.fitReport.adjustmentsApplied.length;
+      toast.success(
+        data.fitReport.fitsOnePage
+          ? `Re-fit to one page (${n} adjustment${n === 1 ? "" : "s"})`
+          : "Still over one page at readability floors — see suggested cuts",
+        { description: data.fitReport.adjustmentsApplied.join("; ") || undefined },
+      );
+    } catch {
+      toast.error("Re-fit failed — try again.");
+    } finally {
+      setRefitting(false);
+    }
+  };
+
+  const exportAs = async (format: "pdf" | "docx") => {
+    if (placeholders.length > 0) {
+      toast.error("Fill in placeholders before exporting", {
+        description: placeholders
+          .slice(0, 3)
+          .map((p) => `${p.token} in ${p.location}`)
+          .join("; "),
+        duration: 8000,
+      });
+      return;
+    }
+    setBusyExport(format);
+    try {
+      const res = await fetch("/api/export", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          format,
+          resume: editedResume,
+          forceOnePage,
+          bulletMeta: result?.bulletMeta ?? [],
+          sectionOrder,
+        }),
+      });
+      if (!res.ok) {
+        const data = (await res.json().catch(() => null)) as { error?: string } | null;
+        throw new Error(data?.error ?? "Export failed.");
+      }
+      const blob = await res.blob();
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      const name =
+        editedResume.contact.name.trim().split(/\s+/).filter(Boolean).join("_").replace(/[^\w-]+/g, "") ||
+        "Resume";
+      a.href = url;
+      a.download = `${name}_Resume.${format}`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      toast.success(`Edited resume exported as ${format.toUpperCase()}`);
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Export failed.");
+    } finally {
+      setBusyExport(null);
+    }
+  };
+
+  const presentSections = sectionOrder.filter((k) => !sectionIsEmpty(editedResume, k));
+  const missingSections = DEFAULT_SECTION_ORDER.filter((k) =>
+    sectionIsEmpty(editedResume, k),
+  );
+
+  return (
+    <div className="space-y-4">
+      {/* Toolbar */}
+      <div className="flex flex-wrap items-center gap-2 rounded-md border bg-muted/30 p-2">
+        {editorFit && <FitBadge report={editorFit} />}
+        <div className="mx-1 h-5 w-px bg-border" />
+        <Button variant="ghost" size="sm" disabled={past.length === 0} onClick={undo}>
+          <Undo2 className="mr-1 h-3.5 w-3.5" /> Undo
+        </Button>
+        <Button variant="ghost" size="sm" disabled={future.length === 0} onClick={redo}>
+          <Redo2 className="mr-1 h-3.5 w-3.5" /> Redo
+        </Button>
+        <Button variant="ghost" size="sm" onClick={() => { resetToAi(); toast.success("Restored the AI-optimized version"); }}>
+          <RotateCcw className="mr-1 h-3.5 w-3.5" /> Reset to AI version
+        </Button>
+        <Button variant="outline" size="sm" disabled={refitting} onClick={() => void refit()}>
+          {refitting ? (
+            <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" />
+          ) : (
+            <Minimize2 className="mr-1 h-3.5 w-3.5" />
+          )}
+          Re-fit to one page
+        </Button>
+        <div className="ml-auto flex gap-2">
+          {(["pdf", "docx"] as const).map((format) => (
+            <Button
+              key={format}
+              size="sm"
+              variant={format === "pdf" ? "default" : "outline"}
+              disabled={busyExport !== null}
+              onClick={() => void exportAs(format)}
+            >
+              {busyExport === format ? (
+                <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />
+              ) : (
+                <FileDown className="mr-1.5 h-3.5 w-3.5" />
+              )}
+              Export {format.toUpperCase()}
+            </Button>
+          ))}
+        </div>
+      </div>
+
+      {/* Placeholder banner — editing here is how you resolve [X%] etc. */}
+      {placeholders.length > 0 && (
+        <div className="flex flex-wrap items-center gap-2 rounded-md border border-amber-300 bg-amber-50/70 px-3 py-2 text-sm text-amber-900 dark:border-amber-800 dark:bg-amber-950/30 dark:text-amber-300">
+          <PencilLine className="h-4 w-4 shrink-0" />
+          {placeholders.length} placeholder{placeholders.length === 1 ? "" : "s"} to
+          fill in (highlighted below) — export is blocked until they&apos;re resolved.
+        </div>
+      )}
+
+      {/* Contact (always present, not reorderable — ATS: contact stays first) */}
+      <Card>
+        <CardContent className="pt-5">
+          <h3 className="mb-2 text-sm font-semibold uppercase tracking-wide text-muted-foreground">
+            Contact
+          </h3>
+          <ContactEditor resume={editedResume} update={update} />
+        </CardContent>
+      </Card>
+
+      {/* Reorderable sections */}
+      <SortableList
+        ids={presentSections}
+        onReorder={(from, to) => {
+          const visible = moveItem(presentSections, from, to);
+          const hidden = sectionOrder.filter((k) => !visible.includes(k));
+          setSectionOrder([...visible, ...hidden]);
+        }}
+      >
+        <div className="space-y-3">
+          {presentSections.map((key) => {
+            const Editor = SECTION_COMPONENT[key];
+            return (
+              <SortableRow key={key} id={key} handleLabel={`Reorder ${SECTION_LABEL[key]} section`}>
+                <Card>
+                  <CardContent className="pt-5">
+                    <div className="mb-2 flex items-center justify-between">
+                      <h3 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">
+                        {SECTION_LABEL[key]}
+                      </h3>
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className="h-7 w-7 text-muted-foreground hover:text-destructive"
+                        aria-label={`Remove ${SECTION_LABEL[key]} section`}
+                        onClick={() => setConfirmDelete(key)}
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </Button>
+                    </div>
+                    <Editor resume={editedResume} update={update} />
+                  </CardContent>
+                </Card>
+              </SortableRow>
+            );
+          })}
+        </div>
+      </SortableList>
+
+      {/* Add section (fixed ATS-standard set only) */}
+      {missingSections.length > 0 && (
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="text-sm text-muted-foreground">Add section:</span>
+          {missingSections.map((key) => (
+            <Button
+              key={key}
+              variant="outline"
+              size="sm"
+              onClick={() => update((d) => seedSection(d, key))}
+            >
+              <Plus className="mr-1 h-3 w-3" /> {SECTION_LABEL[key]}
+            </Button>
+          ))}
+        </div>
+      )}
+
+      {/* Section delete confirm */}
+      <Dialog open={confirmDelete !== null} onOpenChange={(open) => !open && setConfirmDelete(null)}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>
+              Remove the {confirmDelete ? SECTION_LABEL[confirmDelete] : ""} section?
+            </DialogTitle>
+            <DialogDescription>
+              This deletes all its content from the edited resume. You can undo,
+              or restore everything with “Reset to AI version”.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setConfirmDelete(null)}>
+              Cancel
+            </Button>
+            <Button
+              variant="destructive"
+              onClick={() => {
+                if (confirmDelete) update((d) => clearSection(d, confirmDelete));
+                setConfirmDelete(null);
+              }}
+            >
+              Remove section
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </div>
+  );
+}

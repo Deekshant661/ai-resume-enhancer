@@ -14,6 +14,7 @@ const BodySchema = z.object({
   resume: ResumeSchema,
   forceOnePage: z.boolean().default(false),
   bulletMeta: z.array(BulletMetaSchema).default([]),
+  sectionOrder: z.array(z.string()).optional(),
 });
 
 export async function POST(req: Request) {
@@ -67,7 +68,7 @@ export async function POST(req: Request) {
     let fitsOnePage: boolean | null = null;
 
     if (body.forceOnePage) {
-      const fit = await fitToOnePage(body.resume, body.bulletMeta);
+      const fit = await fitToOnePage(body.resume, body.bulletMeta, body.sectionOrder);
       resume = fit.resume;
       style = fit.style;
       fitsOnePage = fit.fitsOnePage;
@@ -75,16 +76,18 @@ export async function POST(req: Request) {
 
     const isPdf = body.format === "pdf";
     const bytes = isPdf
-      ? await resumeToPdf(resume, style)
-      : await resumeToDocx(resume, style);
+      ? await resumeToPdf(resume, style, body.sectionOrder)
+      : await resumeToDocx(resume, style, body.sectionOrder);
 
-    const name = body.resume.contact.name.replace(/[^\w-]+/g, "_") || "resume";
+    const name =
+      body.resume.contact.name.trim().split(/\s+/).filter(Boolean).join("_").replace(/[^\w-]+/g, "") ||
+      "Resume";
     return new NextResponse(new Uint8Array(bytes), {
       headers: {
         "Content-Type": isPdf
           ? "application/pdf"
           : "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-        "Content-Disposition": `attachment; filename="${name}_optimized.${body.format}"`,
+        "Content-Disposition": `attachment; filename="${name}_Resume.${body.format}"`,
         ...(fitsOnePage === null ? {} : { "X-Fits-One-Page": String(fitsOnePage) }),
       },
     });

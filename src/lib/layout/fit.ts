@@ -39,6 +39,14 @@ export const BASELINE_STYLE: FitStyle = {
 
 export const PAGE = { widthPt: 612, heightPt: 792 }; // US Letter, 72pt/in
 
+export {
+  DEFAULT_SECTION_ORDER,
+  SECTION_KEYS,
+  normalizeSectionOrder,
+  type SectionKey,
+} from "./sections";
+import { normalizeSectionOrder, type SectionKey } from "./sections";
+
 const CRITICAL_RELEVANCE = 0.8; // ≥ this = JD-critical: never condensed/dropped
 const DEFAULT_RELEVANCE = 0.5; // bullets the LLM didn't rank
 const MIN_BULLETS_PER_ROLE = 2;
@@ -128,7 +136,9 @@ export function buildLayout(
   resume: Resume,
   style: FitStyle,
   fonts: Fonts,
+  sectionOrder?: string[],
 ): { items: LayoutItem[]; totalHeightPt: number } {
+  const order = normalizeSectionOrder(sectionOrder);
   const items: LayoutItem[] = [];
   const width = contentWidthPt(style);
 
@@ -195,90 +205,94 @@ export function buildLayout(
     pushText({ text: contactLine, sizePt: Math.max(style.bodyPt - 1.5, 9), center: true, gapAfterPt: 2 });
   }
 
-  // 2. Professional Summary
-  if (resume.summary) {
-    pushHeading("Professional Summary");
-    pushText({ text: resume.summary, gapAfterPt: style.paraGapPt });
-  }
-
-  // 3. Work Experience — one-line role headers (title, company, location, dates).
-  if (resume.experience.length) {
-    pushHeading("Work Experience");
-    for (const exp of resume.experience) {
-      const dates = [exp.startDate, exp.endDate].filter(Boolean).join(" - ");
-      const header = [
-        [exp.title, exp.company].filter(Boolean).join(", "),
-        exp.location,
-        dates,
-      ]
-        .filter(Boolean)
-        .join(" | ");
-      pushText({ text: header, bold: true, gapAfterPt: 1 });
-      for (const b of exp.bullets) {
-        pushText({ text: `- ${b}`, indentPt: 10, gapAfterPt: 1 });
-      }
-      items[items.length - 1].gapAfterPt = style.paraGapPt;
-    }
-  }
-
-  // Projects (slot after experience per existing app logic).
-  if (resume.projects.length) {
-    pushHeading("Projects");
-    for (const proj of resume.projects) {
-      const header = [proj.name, proj.technologies.join(", ")].filter(Boolean).join(" | ");
-      pushText({ text: header, bold: true, gapAfterPt: 1 });
-      if (proj.description) pushText({ text: proj.description, indentPt: 10, gapAfterPt: 1 });
-      for (const b of proj.bullets) {
-        pushText({ text: `- ${b}`, indentPt: 10, gapAfterPt: 1 });
-      }
-      items[items.length - 1].gapAfterPt = style.paraGapPt;
-    }
-  }
-
-  // 4. Education — degree + institution on one line.
-  if (resume.education.length) {
-    pushHeading("Education");
-    for (const ed of resume.education) {
-      const dates = [ed.startDate, ed.endDate].filter(Boolean).join(" - ");
-      const line = [
-        [[ed.degree, ed.field].filter(Boolean).join(", "), ed.institution]
+  // Body sections, in the (user-reorderable) ATS-safe section order.
+  const sections: Record<SectionKey, () => void> = {
+    summary: () => {
+      if (!resume.summary) return;
+      pushHeading("Professional Summary");
+      pushText({ text: resume.summary, gapAfterPt: style.paraGapPt });
+    },
+    experience: () => {
+      if (!resume.experience.length) return;
+      pushHeading("Work Experience");
+      for (const exp of resume.experience) {
+        const dates = [exp.startDate, exp.endDate].filter(Boolean).join(" - ");
+        const header = [
+          [exp.title, exp.company].filter(Boolean).join(", "),
+          exp.location,
+          dates,
+        ]
           .filter(Boolean)
-          .join(" | "),
-        dates,
-      ]
-        .filter(Boolean)
-        .join(" | ");
-      pushText({ text: line, bold: true, gapAfterPt: 1 });
-      for (const d of ed.details) pushText({ text: `- ${d}`, indentPt: 10, gapAfterPt: 1 });
+          .join(" | ");
+        pushText({ text: header, bold: true, gapAfterPt: 1 });
+        for (const b of exp.bullets) {
+          pushText({ text: `- ${b}`, indentPt: 10, gapAfterPt: 1 });
+        }
+        items[items.length - 1].gapAfterPt = style.paraGapPt;
+      }
+    },
+    projects: () => {
+      if (!resume.projects.length) return;
+      pushHeading("Projects");
+      for (const proj of resume.projects) {
+        const header = [proj.name, proj.technologies.join(", ")].filter(Boolean).join(" | ");
+        pushText({ text: header, bold: true, gapAfterPt: 1 });
+        if (proj.description) pushText({ text: proj.description, indentPt: 10, gapAfterPt: 1 });
+        for (const b of proj.bullets) {
+          pushText({ text: `- ${b}`, indentPt: 10, gapAfterPt: 1 });
+        }
+        items[items.length - 1].gapAfterPt = style.paraGapPt;
+      }
+    },
+    education: () => {
+      if (!resume.education.length) return;
+      pushHeading("Education");
+      for (const ed of resume.education) {
+        const dates = [ed.startDate, ed.endDate].filter(Boolean).join(" - ");
+        const line = [
+          [[ed.degree, ed.field].filter(Boolean).join(", "), ed.institution]
+            .filter(Boolean)
+            .join(" | "),
+          dates,
+        ]
+          .filter(Boolean)
+          .join(" | ");
+        pushText({ text: line, bold: true, gapAfterPt: 1 });
+        for (const d of ed.details) pushText({ text: `- ${d}`, indentPt: 10, gapAfterPt: 1 });
+        items[items.length - 1].gapAfterPt = style.paraGapPt;
+      }
+    },
+    certifications: () => {
+      if (!resume.certifications.length) return;
+      pushHeading("Certifications");
+      for (const cert of resume.certifications) {
+        pushText({
+          text: `- ${[cert.name, cert.issuer, cert.date].filter(Boolean).join(" | ")}`,
+          indentPt: 10,
+          gapAfterPt: 1,
+        });
+      }
       items[items.length - 1].gapAfterPt = style.paraGapPt;
-    }
-  }
-
-  // Certifications (compact, one line each).
-  if (resume.certifications.length) {
-    pushHeading("Certifications");
-    for (const cert of resume.certifications) {
-      pushText({
-        text: `- ${[cert.name, cert.issuer, cert.date].filter(Boolean).join(" | ")}`,
-        indentPt: 10,
-        gapAfterPt: 1,
-      });
-    }
-    items[items.length - 1].gapAfterPt = style.paraGapPt;
-  }
-
-  // 5. Skills — one compact block.
-  if (resume.skills.length) {
-    pushHeading("Skills");
-    pushText({ text: resume.skills.join(", "), gapAfterPt: 0 });
-  }
+    },
+    skills: () => {
+      if (!resume.skills.length) return;
+      pushHeading("Skills");
+      pushText({ text: resume.skills.join(", "), gapAfterPt: 0 });
+    },
+  };
+  for (const key of order) sections[key]();
 
   const totalHeightPt = items.reduce((acc, it) => acc + it.heightPt + it.gapAfterPt, 0);
   return { items, totalHeightPt };
 }
 
-export function measureHeightPt(resume: Resume, style: FitStyle, fonts: Fonts): number {
-  return buildLayout(resume, style, fonts).totalHeightPt;
+export function measureHeightPt(
+  resume: Resume,
+  style: FitStyle,
+  fonts: Fonts,
+  sectionOrder?: string[],
+): number {
+  return buildLayout(resume, style, fonts, sectionOrder).totalHeightPt;
 }
 
 /* ------------------------------------------------------------------ */
@@ -388,6 +402,7 @@ function truncate(text: string, max = 60): string {
 export async function fitToOnePage(
   inputResume: Resume,
   bulletMeta: BulletMeta[] = [],
+  sectionOrder?: string[],
 ): Promise<FitResult> {
   const fonts = await loadFonts();
   const resume = clone(inputResume);
@@ -396,7 +411,8 @@ export async function fitToOnePage(
   const adjustmentsApplied: string[] = [];
   const itemsTrimmed: string[] = [];
 
-  const fits = () => measureHeightPt(resume, style, fonts) <= usableHeightPt(style);
+  const fits = () =>
+    measureHeightPt(resume, style, fonts, sectionOrder) <= usableHeightPt(style);
 
   // Short resume: leave it completely untouched at baseline formatting.
   if (fits()) {
@@ -406,7 +422,7 @@ export async function fitToOnePage(
       fitsOnePage: true,
       adjustmentsApplied,
       itemsTrimmed,
-      totalHeightPt: measureHeightPt(resume, style, fonts),
+      totalHeightPt: measureHeightPt(resume, style, fonts, sectionOrder),
       usableHeightPt: usableHeightPt(style),
     };
   }
@@ -421,7 +437,7 @@ export async function fitToOnePage(
     fitsOnePage: fits(),
     adjustmentsApplied,
     itemsTrimmed,
-    totalHeightPt: measureHeightPt(resume, style, fonts),
+    totalHeightPt: measureHeightPt(resume, style, fonts, sectionOrder),
     usableHeightPt: usableHeightPt(style),
   });
 

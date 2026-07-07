@@ -15,10 +15,11 @@ import {
 export async function resumeToPdf(
   resume: Resume,
   style: FitStyle = BASELINE_STYLE,
+  sectionOrder?: string[],
 ): Promise<Buffer> {
   const doc = await PDFDocument.create();
   const fonts = await loadFonts(doc);
-  const { items } = buildLayout(resume, style, fonts);
+  const { items } = buildLayout(resume, style, fonts, sectionOrder);
 
   const margin = style.marginIn * 72;
   const width = contentWidthPt(style);

@@ -18,6 +18,14 @@ import {
   OnePageToggle,
 } from "@/components/fit-panel";
 import { PlaceholderPanel } from "@/components/placeholder-panel";
+import dynamic from "next/dynamic";
+import { Skeleton } from "@/components/ui/skeleton";
+
+// The editor (with dnd-kit) is heavy — load it only when its tab is opened.
+const ResumeEditor = dynamic(
+  () => import("@/components/editor/resume-editor").then((m) => m.ResumeEditor),
+  { ssr: false, loading: () => <Skeleton className="h-64 w-full" /> },
+);
 import { GapsPanel } from "@/components/gaps-panel";
 import { ReorderPanel } from "@/components/reorder-panel";
 import { ScoreRing } from "@/components/score-ring";
@@ -115,9 +123,14 @@ export function ResultsDashboard() {
           <TabsTrigger value="changes">
             Suggested changes ({result.changes.length})
           </TabsTrigger>
+          <TabsTrigger value="editor">Edit resume</TabsTrigger>
           <TabsTrigger value="reorder">Reordering</TabsTrigger>
           <TabsTrigger value="cover-letter">Cover letter</TabsTrigger>
         </TabsList>
+
+        <TabsContent value="editor" className="mt-4">
+          <ResumeEditor />
+        </TabsContent>
 
         <TabsContent value="changes" className="mt-4 space-y-4">
           {result.fitReport && <FitAdjustmentsPanel report={result.fitReport} />}

@@ -9,12 +9,15 @@ import { FileDown, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 
 export function ExportButtons() {
-  const { resume, result, acceptedChanges, forceOnePage } = useAppStore();
+  const { resume, result, acceptedChanges, forceOnePage, editedResume, sectionOrder } =
+    useAppStore();
   const [busy, setBusy] = useState<"pdf" | "docx" | null>(null);
 
   const download = async (format: "pdf" | "docx") => {
     if (!resume || !result) return;
-    const optimized = applyOptimizations(resume, result, acceptedChanges);
+    // The user's edited version (if they opened the editor) is the final say.
+    const optimized =
+      editedResume ?? applyOptimizations(resume, result, acceptedChanges);
 
     // Block export while unresolved placeholders ([X%], [NUMBER], …) remain.
     const placeholders = findPlaceholders(optimized);
@@ -39,6 +42,7 @@ export function ExportButtons() {
           resume: optimized,
           forceOnePage,
           bulletMeta: result.bulletMeta,
+          sectionOrder,
         }),
       });
       if (!res.ok) {
@@ -51,7 +55,10 @@ export function ExportButtons() {
       const url = URL.createObjectURL(blob);
       const a = document.createElement("a");
       a.href = url;
-      a.download = `${resume.contact.name.replace(/[^\w-]+/g, "_") || "resume"}_optimized.${format}`;
+      const fileBase =
+        optimized.contact.name.trim().split(/\s+/).filter(Boolean).join("_").replace(/[^\w-]+/g, "") ||
+        "Resume";
+      a.download = `${fileBase}_Resume.${format}`;
       document.body.appendChild(a);
       a.click();
       a.remove();

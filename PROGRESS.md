@@ -87,6 +87,28 @@ Tick items as they pass their verification step. Commit after each passing phase
 - [x] VERIFY: `npm run build`, `npm run lint`, `npx tsc --noEmit`, all 5 test scripts pass (`scripts/test-fit.ts` is new)
 - [x] Commit
 
+## Bug fix — placeholder leak (committed separately)
+- [x] src/lib/placeholders.ts detects [X%], [X], [N users], [NUMBER], bracketed ALL-CAPS, [#], [] (ignores real values like [40%])
+- [x] "Needs your input" panel in results dashboard; per-field amber highlight + token badges in the editor
+- [x] Export blocked client-side (toast naming fields) and server-side (/api/export → 422 with locations)
+- [x] VERIFY: `npx tsx scripts/test-placeholders.ts` — 11 placeholder shapes caught, 5 non-placeholders pass, live 422 + clean-200 checks
+
+## Phase 11 — Fully editable resume
+- [x] Editor mutates the structured Resume (Zustand working copy) — never free text; ATS scoring/fit/exporters keep working
+- [x] Everything editable inline: contact fields, summary, experience/education/projects/certifications entries + per-bullet edit/add/delete, skills as click-to-edit chips
+- [x] Drag-and-drop (@dnd-kit, pointer + touch + keyboard sensors): sections, entries within a section, bullets within an entry, skill chips
+- [x] Add entry per section; add section from the fixed ATS set only; remove entry/bullet/skill; whole-section delete behind a confirm dialog
+- [x] sectionOrder threaded through buildLayout/fitToOnePage/PDF/DOCX/api (normalizeSectionOrder sanitizes; contact always first)
+- [x] Reset to AI version + undo/redo (50-state history incl. section order)
+- [x] Live fit badge: debounced POST /api/fit after each edit (badge only, never auto-trims); "Re-fit to one page" applies the cascade on demand
+- [x] Toolbar: Reset / Undo / Redo / Re-fit / fit badge / Export PDF / Export DOCX; filename `First_Last_Resume.{pdf,docx}`
+- [x] Exports serialize the CURRENT edited resume (header export buttons too); placeholder block applies to the edited state
+- [x] Transparency panel unchanged (records AI changes only); editor lazy-loaded so first-load JS stays at 140kB
+- [x] VERIFY: `npx tsx scripts/test-editor.ts` — edits/adds/deletes round-trip through PDF+DOCX (re-parsed with app extractors), section reorder changes rendered order in both formats, deleted section absent, fit honors sectionOrder (1 page), order normalization
+- [x] VERIFY: live /api/fit (measure + apply), export with sectionOrder → 1 page + `Jane_Doe_Resume.pdf` filename; optimize flow regression OK
+- [x] VERIFY: `npm run build`, `npm run lint`, `npx tsc --noEmit`, all 7 test scripts pass
+- [ ] Manual: visual DnD smoke on desktop + narrow viewport (touch sensors configured; needs a human drag)
+
 ---
 
 ## Notes / blockers
