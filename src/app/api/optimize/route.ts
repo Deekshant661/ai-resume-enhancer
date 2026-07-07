@@ -52,19 +52,17 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "Invalid JSON body." }, { status: 400 });
   }
 
+  // Cap what we send to the LLM: free tiers have tokens-per-minute limits
+  // (Groq: 12K TPM), and a full JD posting is mostly boilerplate anyway.
+  const resumeText = body.resumeText.slice(0, 20_000);
+  const jobDescription = body.jobDescription.slice(0, 12_000);
+
   try {
-    const resume = await llmParseResume(body.resumeText);
-
-    const [scoreAndGaps, coverLetter] = await Promise.all([
-      llmScoreAndGaps(resume, body.jobDescription),
-      llmCoverLetter(resume, body.jobDescription),
-    ]);
-
-    const rewrite = await llmRewrite(
-      resume,
-      body.jobDescription,
-      scoreAndGaps.gaps,
-    );
+    // Sequential on purpose — parallel calls burst past free-tier TPM limits.
+    const resume = await llmParseResume(resumeText);
+    const scoreAndGaps = await llmScoreAndGaps(resume, jobDescription);
+    const rewrite = await llmRewrite(resume, jobDescription, scoreAndGaps.gaps);
+    const coverLetter = await llmCoverLetter(resume, jobDescription);
 
     const det = deterministicScore(resume, body.jobDescription, body.resumeText);
     const blended = blendScores(det, scoreAndGaps);
@@ -100,6 +98,15 @@ export async function POST(req: Request) {
             "No AI provider configured. Set GROQ_API_KEY or GEMINI_API_KEY on the server (or LLM_PROVIDER=mock for a keyless demo).",
         },
         { status: 503 },
+      );
+    }
+    if (err instanceof LLMError && err.status === 429) {
+      return NextResponse.json(
+        {
+          error:
+            "The AI provider's free-tier rate limit is temporarily exhausted. Wait about a minute and try again (adding a GEMINI_API_KEY gives you an automatic fallback).",
+        },
+        { status: 429 },
       );
     }
     return NextResponse.json(

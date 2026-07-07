@@ -17,17 +17,38 @@ export class LLMError extends Error {
   constructor(
     message: string,
     public readonly retryable: boolean = false,
+    /** Provider-suggested wait before retrying (from Retry-After / error body). */
+    public readonly retryAfterMs?: number,
+    public readonly status?: number,
   ) {
     super(message);
     this.name = "LLMError";
   }
 }
 
-const RETRIES_PER_PROVIDER = 2;
-const BASE_BACKOFF_MS = 500;
+const RETRIES_PER_PROVIDER = 3;
+const BASE_BACKOFF_MS = 2000;
+const MAX_BACKOFF_MS = 30_000;
 
 function sleep(ms: number) {
   return new Promise((r) => setTimeout(r, ms));
+}
+
+/**
+ * Extract how long the provider wants us to wait: the Retry-After header,
+ * or "try again in 7.66s" (Groq) / retryDelay (Gemini) in the error body.
+ */
+function suggestedRetryMs(res: Response, body: string): number | undefined {
+  const candidates: number[] = [];
+  const header = res.headers.get("retry-after");
+  if (header && !Number.isNaN(Number(header)))
+    candidates.push(Number(header) * 1000);
+  const inBody = body.match(/try again in ([\d.]+)\s*s/i);
+  if (inBody) candidates.push(parseFloat(inBody[1]) * 1000);
+  const gemini = body.match(/"retryDelay"\s*:\s*"([\d.]+)s"/i);
+  if (gemini) candidates.push(parseFloat(gemini[1]) * 1000);
+  if (candidates.length === 0) return undefined;
+  return Math.max(...candidates);
 }
 
 /* ------------------------------------------------------------------ */
@@ -66,7 +87,13 @@ export class GroqProvider implements LLMProvider {
 
     if (!res.ok) {
       const retryable = res.status === 429 || res.status >= 500;
-      throw new LLMError(`Groq request failed (${res.status})`, retryable);
+      const body = await res.text().catch(() => "");
+      throw new LLMError(
+        `Groq request failed (${res.status})`,
+        retryable,
+        suggestedRetryMs(res, body),
+        res.status,
+      );
     }
     const data = (await res.json()) as {
       choices?: { message?: { content?: string } }[];
@@ -109,7 +136,13 @@ export class GeminiProvider implements LLMProvider {
 
     if (!res.ok) {
       const retryable = res.status === 429 || res.status >= 500;
-      throw new LLMError(`Gemini request failed (${res.status})`, retryable);
+      const body = await res.text().catch(() => "");
+      throw new LLMError(
+        `Gemini request failed (${res.status})`,
+        retryable,
+        suggestedRetryMs(res, body),
+        res.status,
+      );
     }
     const data = (await res.json()) as {
       candidates?: { content?: { parts?: { text?: string }[] } }[];
@@ -174,7 +207,13 @@ export async function complete(
           err instanceof LLMError ? err.retryable : true; // network errors
         if (!retryable) break; // move to next provider
         if (attempt < RETRIES_PER_PROVIDER - 1) {
-          await sleep(BASE_BACKOFF_MS * 2 ** attempt);
+          const suggested =
+            err instanceof LLMError ? (err.retryAfterMs ?? 0) : 0;
+          const backoff = Math.min(
+            Math.max(suggested + 250, BASE_BACKOFF_MS * 2 ** attempt),
+            MAX_BACKOFF_MS,
+          );
+          await sleep(backoff);
         }
       }
     }
