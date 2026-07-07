@@ -17,6 +17,7 @@ import {
   FitBadge,
   OnePageToggle,
 } from "@/components/fit-panel";
+import { PlaceholderPanel } from "@/components/placeholder-panel";
 import { GapsPanel } from "@/components/gaps-panel";
 import { ReorderPanel } from "@/components/reorder-panel";
 import { ScoreRing } from "@/components/score-ring";
@@ -53,6 +54,8 @@ export function ResultsDashboard() {
           </Button>
         </div>
       </div>
+
+      <PlaceholderPanel />
 
       <div className="grid gap-6 lg:grid-cols-3">
         <Card>

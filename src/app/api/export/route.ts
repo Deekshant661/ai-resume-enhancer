@@ -3,6 +3,7 @@ import { z } from "zod";
 import { resumeToDocx } from "@/lib/export/docx";
 import { resumeToPdf } from "@/lib/export/pdf";
 import { BASELINE_STYLE, fitToOnePage } from "@/lib/layout/fit";
+import { findPlaceholders } from "@/lib/placeholders";
 import { clientIp, rateLimit } from "@/lib/rate-limit";
 import { BulletMetaSchema, ResumeSchema } from "@/lib/schema";
 
@@ -42,6 +43,22 @@ export async function POST(req: Request) {
     body = parsed.data;
   } catch {
     return NextResponse.json({ error: "Invalid JSON body." }, { status: 400 });
+  }
+
+  // Never ship raw placeholders ([X%], [NUMBER], …) in an exported resume.
+  const placeholders = findPlaceholders(body.resume);
+  if (placeholders.length > 0) {
+    return NextResponse.json(
+      {
+        error:
+          "Resume contains unresolved placeholders — fill in real values before exporting.",
+        placeholders: placeholders.map((p) => ({
+          location: p.location,
+          token: p.token,
+        })),
+      },
+      { status: 422 },
+    );
   }
 
   try {
