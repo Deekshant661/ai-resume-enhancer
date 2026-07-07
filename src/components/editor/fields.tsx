@@ -1,31 +1,55 @@
 "use client";
 
+import { useMemo } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { findPlaceholderTokens } from "@/lib/placeholders";
+import { useAppStore } from "@/store/app-store";
 
-// Inputs that visibly flag unresolved placeholders like [X%] — the editor is
-// where the user replaces them with real numbers.
-const PLACEHOLDER_RING =
-  "border-amber-400 ring-2 ring-amber-300/60 dark:border-amber-600 dark:ring-amber-700/60";
+// Inputs that flag AI-estimated numbers (suggestions to review — click and
+// type your real figure) and any raw [X%]-style tokens. Purely visual; never
+// blocks editing or export.
+const ESTIMATE_RING =
+  "border-sky-400 ring-2 ring-sky-300/50 dark:border-sky-600 dark:ring-sky-700/50";
 
-export function PlaceholderBadges({ value }: { value: string }) {
-  const tokens = findPlaceholderTokens(value);
-  if (tokens.length === 0) return null;
+/** AI estimates (from the last optimization) present in this text. */
+function useEstimatesIn(value: string): string[] {
+  const estimates = useAppStore((s) => s.result?.estimates);
+  return useMemo(() => {
+    if (!estimates) return [];
+    return estimates
+      .filter((e) => e.snippet && value.includes(e.snippet))
+      .map((e) => e.value);
+  }, [estimates, value]);
+}
+
+export function SuggestionBadges({ value }: { value: string }) {
+  const estimateValues = useEstimatesIn(value);
+  const rawTokens = findPlaceholderTokens(value);
+  if (estimateValues.length === 0 && rawTokens.length === 0) return null;
   return (
     <div className="mt-1 flex flex-wrap items-center gap-1.5">
-      {tokens.map((t, i) => (
+      {estimateValues.map((v, i) => (
         <Badge
-          key={i}
+          key={`e${i}`}
+          variant="outline"
+          className="border-sky-400 bg-sky-100 font-mono text-[11px] text-sky-900 dark:border-sky-700 dark:bg-sky-900/50 dark:text-sky-200"
+        >
+          {v} · AI estimate
+        </Badge>
+      ))}
+      {rawTokens.map((t, i) => (
+        <Badge
+          key={`t${i}`}
           variant="outline"
           className="border-amber-400 bg-amber-100 font-mono text-[11px] text-amber-900 dark:border-amber-700 dark:bg-amber-900/50 dark:text-amber-200"
         >
           {t}
         </Badge>
       ))}
-      <span className="text-xs text-amber-700 dark:text-amber-400">
-        replace with your real number
+      <span className="text-xs text-sky-700 dark:text-sky-400">
+        suggested value — replace with your real number
       </span>
     </div>
   );
@@ -44,7 +68,7 @@ export function EditField({
   label?: string;
   className?: string;
 }) {
-  const hasPlaceholder = findPlaceholderTokens(value).length > 0;
+  const flagged = useEstimatesIn(value).length > 0 || findPlaceholderTokens(value).length > 0;
   return (
     <div className={className}>
       {label && (
@@ -56,7 +80,7 @@ export function EditField({
         value={value}
         onChange={(e) => onChange(e.target.value)}
         placeholder={placeholder}
-        className={`h-8 text-sm ${hasPlaceholder ? PLACEHOLDER_RING : ""}`}
+        className={`h-8 text-sm ${flagged ? ESTIMATE_RING : ""}`}
       />
     </div>
   );
@@ -73,7 +97,7 @@ export function EditArea({
   placeholder?: string;
   rows?: number;
 }) {
-  const hasPlaceholder = findPlaceholderTokens(value).length > 0;
+  const flagged = useEstimatesIn(value).length > 0 || findPlaceholderTokens(value).length > 0;
   return (
     <div className="w-full">
       <Textarea
@@ -81,9 +105,9 @@ export function EditArea({
         onChange={(e) => onChange(e.target.value)}
         placeholder={placeholder}
         rows={rows}
-        className={`min-h-0 resize-y text-sm leading-snug ${hasPlaceholder ? PLACEHOLDER_RING : ""}`}
+        className={`min-h-0 resize-y text-sm leading-snug ${flagged ? ESTIMATE_RING : ""}`}
       />
-      <PlaceholderBadges value={value} />
+      <SuggestionBadges value={value} />
     </div>
   );
 }

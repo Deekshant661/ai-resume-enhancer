@@ -67,6 +67,7 @@ const result: OptimizationResult = {
     "Senior engineer specializing in React and TypeScript, tailored summary marker QZX123.",
   coverLetter: "n/a",
   bulletMeta: [],
+  estimates: [],
 };
 
 async function main() {

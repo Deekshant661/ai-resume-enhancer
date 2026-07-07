@@ -10,7 +10,8 @@ import { Button } from "@/components/ui/button";
 function ChangeCard({ change, index }: { change: Change; index: number }) {
   const accepted = useAppStore((s) => s.acceptedChanges.includes(index));
   const toggleChange = useAppStore((s) => s.toggleChange);
-  const hasPlaceholder = /\[[^\]]+\]/.test(change.after);
+  const estimates = useAppStore((s) => s.result?.estimates ?? []);
+  const estimate = estimates.find((e) => e.snippet && change.after.includes(e.snippet));
 
   return (
     <Card className={accepted ? "" : "opacity-60"}>
@@ -56,10 +57,10 @@ function ChangeCard({ change, index }: { change: Change; index: number }) {
           <div>
             <span className="font-medium">Why this changed: </span>
             {change.rationale}
-            {hasPlaceholder && (
-              <p className="mt-1 text-xs font-medium text-amber-700 dark:text-amber-400">
-                Contains a [placeholder] metric — replace it with your real
-                number before sending.
+            {estimate && (
+              <p className="mt-1 text-xs font-medium text-sky-700 dark:text-sky-400">
+                “{estimate.value}” is an AI estimate, not a sourced figure —
+                review it and swap in your real number in the editor.
               </p>
             )}
           </div>

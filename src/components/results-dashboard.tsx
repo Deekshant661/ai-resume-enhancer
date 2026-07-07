@@ -17,7 +17,7 @@ import {
   FitBadge,
   OnePageToggle,
 } from "@/components/fit-panel";
-import { PlaceholderPanel } from "@/components/placeholder-panel";
+import { EstimatesPanel } from "@/components/estimates-panel";
 import dynamic from "next/dynamic";
 import { Skeleton } from "@/components/ui/skeleton";
 
@@ -63,7 +63,7 @@ export function ResultsDashboard() {
         </div>
       </div>
 
-      <PlaceholderPanel />
+      <EstimatesPanel />
 
       <div className="grid gap-6 lg:grid-cols-3">
         <Card>

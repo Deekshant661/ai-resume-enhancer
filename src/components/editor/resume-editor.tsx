@@ -23,7 +23,6 @@ import {
 } from "@/components/editor/section-editors";
 import { moveItem, SortableList, SortableRow } from "@/components/editor/sortable";
 import { FitBadge } from "@/components/fit-panel";
-import { findPlaceholders } from "@/lib/placeholders";
 import { DEFAULT_SECTION_ORDER, type SectionKey } from "@/lib/layout/sections";
 import type { FitReport, Resume } from "@/lib/schema";
 import { useAppStore } from "@/store/app-store";
@@ -153,10 +152,15 @@ export function ResumeEditor() {
     openEditor();
   }, [openEditor]);
 
-  const placeholders = useMemo(
-    () => (editedResume ? findPlaceholders(editedResume) : []),
-    [editedResume],
-  );
+  // AI-estimated numbers still present in the edited resume (suggestions to
+  // review; never block anything).
+  const pendingEstimates = useMemo(() => {
+    if (!editedResume || !result?.estimates) return [];
+    const text = JSON.stringify(editedResume);
+    return result.estimates.filter(
+      (e) => e.location !== "Cover letter" && e.snippet && text.includes(e.snippet),
+    );
+  }, [editedResume, result?.estimates]);
 
   // Live one-page fit re-check, debounced. Badge only — never auto-trims
   // the user's edits.
@@ -229,16 +233,6 @@ export function ResumeEditor() {
   };
 
   const exportAs = async (format: "pdf" | "docx") => {
-    if (placeholders.length > 0) {
-      toast.error("Fill in placeholders before exporting", {
-        description: placeholders
-          .slice(0, 3)
-          .map((p) => `${p.token} in ${p.location}`)
-          .join("; "),
-        duration: 8000,
-      });
-      return;
-    }
     setBusyExport(format);
     try {
       const res = await fetch("/api/export", {
@@ -324,12 +318,13 @@ export function ResumeEditor() {
         </div>
       </div>
 
-      {/* Placeholder banner — editing here is how you resolve [X%] etc. */}
-      {placeholders.length > 0 && (
-        <div className="flex flex-wrap items-center gap-2 rounded-md border border-amber-300 bg-amber-50/70 px-3 py-2 text-sm text-amber-900 dark:border-amber-800 dark:bg-amber-950/30 dark:text-amber-300">
+      {/* Estimate banner — suggested numbers to review; never blocks export. */}
+      {pendingEstimates.length > 0 && (
+        <div className="flex flex-wrap items-center gap-2 rounded-md border border-sky-300 bg-sky-50/70 px-3 py-2 text-sm text-sky-900 dark:border-sky-800 dark:bg-sky-950/30 dark:text-sky-300">
           <PencilLine className="h-4 w-4 shrink-0" />
-          {placeholders.length} placeholder{placeholders.length === 1 ? "" : "s"} to
-          fill in (highlighted below) — export is blocked until they&apos;re resolved.
+          {pendingEstimates.length} AI-estimated number
+          {pendingEstimates.length === 1 ? "" : "s"} (highlighted below) — click
+          to swap in your real figures. Export works either way.
         </div>
       )}
 

@@ -107,6 +107,14 @@ export const BulletMetaSchema = z.object({
   condensedVersion: z.string().default(""),
 });
 
+/** A realistic number we auto-filled where the LLM left a placeholder. */
+export const EstimateSchema = z.object({
+  value: z.string(),
+  original: z.string(),
+  location: z.string().default(""),
+  snippet: z.string().default(""),
+});
+
 /** Produced by the deterministic layout engine, not the LLM. */
 export const FitReportSchema = z.object({
   fitsOnePage: z.boolean(),
@@ -131,6 +139,7 @@ export const OptimizationResultSchema = z.object({
   coverLetter: z.string().default(""),
   bulletMeta: z.array(BulletMetaSchema).default([]),
   fitReport: FitReportSchema.optional(),
+  estimates: z.array(EstimateSchema).default([]),
 });
 
 /* ------------------------------------------------------------------ */
@@ -171,6 +180,7 @@ export type Change = z.infer<typeof ChangeSchema>;
 export type ReorderSuggestion = z.infer<typeof ReorderSuggestionSchema>;
 export type BulletMeta = z.infer<typeof BulletMetaSchema>;
 export type FitReport = z.infer<typeof FitReportSchema>;
+export type EstimateRecord = z.infer<typeof EstimateSchema>;
 export type OptimizationResult = z.infer<typeof OptimizationResultSchema>;
 export type ScoreAndGaps = z.infer<typeof ScoreAndGapsSchema>;
 export type RewriteResult = z.infer<typeof RewriteResultSchema>;

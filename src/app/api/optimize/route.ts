@@ -11,6 +11,7 @@ import { LLMError } from "@/lib/llm/provider";
 import { saveOptimization } from "@/lib/history";
 import { applyOptimizations } from "@/lib/apply";
 import { fitToOnePage } from "@/lib/layout/fit";
+import { fillPlaceholdersInText, type Estimate } from "@/lib/placeholders";
 import { clientIp, rateLimit } from "@/lib/rate-limit";
 import { OptimizationResultSchema } from "@/lib/schema";
 
@@ -69,6 +70,31 @@ export async function POST(req: Request) {
     const det = deterministicScore(resume, body.jobDescription, body.resumeText);
     const blended = blendScores(det, scoreAndGaps);
 
+    // The rewrite prompt inserts placeholders ([X%], [NUMBER], …) instead of
+    // fabricating metrics. Replace each with a realistic context-aware
+    // estimate and record it, so no raw token ever reaches the user's resume.
+    // The UI flags every estimate as an AI suggestion to review; export is
+    // never blocked by them.
+    const estimates: Estimate[] = [];
+    const fill = (text: string, location: string): string => {
+      const r = fillPlaceholdersInText(text, location);
+      estimates.push(...r.estimates);
+      return r.text;
+    };
+    rewrite.changes = rewrite.changes.map((c) => ({
+      ...c,
+      after: fill(c.after, c.section),
+    }));
+    rewrite.tailoredSummary = fill(rewrite.tailoredSummary, "Tailored summary");
+    // bulletMeta must keep matching the final bullet text exactly (the fit
+    // engine keys on it), so fill it with the same deterministic function.
+    rewrite.bulletMeta = rewrite.bulletMeta.map((m) => ({
+      ...m,
+      text: fillPlaceholdersInText(m.text).text,
+      condensedVersion: fillPlaceholdersInText(m.condensedVersion).text,
+    }));
+    coverLetter.coverLetter = fill(coverLetter.coverLetter, "Cover letter");
+
     // Predict one-page fit for the optimized resume (all changes applied) so
     // the UI can show the fit badge / warning up front. Deterministic — no
     // API call.
@@ -81,6 +107,7 @@ export async function POST(req: Request) {
       tailoredSummary: rewrite.tailoredSummary,
       coverLetter: coverLetter.coverLetter,
       bulletMeta: rewrite.bulletMeta,
+      estimates,
     });
     const fit = await fitToOnePage(
       applyOptimizations(resume, preliminary),

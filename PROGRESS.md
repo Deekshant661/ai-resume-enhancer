@@ -87,11 +87,13 @@ Tick items as they pass their verification step. Commit after each passing phase
 - [x] VERIFY: `npm run build`, `npm run lint`, `npx tsc --noEmit`, all 5 test scripts pass (`scripts/test-fit.ts` is new)
 - [x] Commit
 
-## Bug fix — placeholder leak (committed separately)
+## Bug fix — placeholder leak (superseded: no longer blocks)
 - [x] src/lib/placeholders.ts detects [X%], [X], [N users], [NUMBER], bracketed ALL-CAPS, [#], [] (ignores real values like [40%])
-- [x] "Needs your input" panel in results dashboard; per-field amber highlight + token badges in the editor
-- [x] Export blocked client-side (toast naming fields) and server-side (/api/export → 422 with locations)
-- [x] VERIFY: `npx tsx scripts/test-placeholders.ts` — 11 placeholder shapes caught, 5 non-placeholders pass, live 422 + clean-200 checks
+- [x] ~~Export blocked~~ → **Revised behavior:** placeholders are auto-filled with realistic context-aware estimates; export is NEVER blocked
+- [x] Deterministic fill heuristics: reduce/efficiency context → 30%, improvement → 25%, team size → 5, users → 500, "$" → $50K, volumes → 10K; unit words inside tokens preserved ("[N users]" → "500 users")
+- [x] Fill applied in /api/optimize (changes.after, tailoredSummary, bulletMeta so the fit engine stays keyed, cover letter) + defense-in-depth fill at /api/export — no raw token can reach an exported file
+- [x] Every fill recorded as an `estimate` (value/original/location/snippet) on OptimizationResult; UI flags them as SUGGESTIONS: sky "AI-estimated numbers to review" panel (with per-item "replaced ✓" state), one-time non-blocking toast, sky ring + "AI estimate" badge on editor fields, per-change note in the diff view; exports contain clean plain text
+- [x] VERIFY: `npx tsx scripts/test-placeholders.ts` — realistic fills ("30%", "500 users", "5", "12"), deterministic, snippet lifecycle (editing the number clears the flag), live export 200 with clean text; mock E2E confirms estimates + bulletMeta stay consistent
 
 ## Phase 11 — Fully editable resume
 - [x] Editor mutates the structured Resume (Zustand working copy) — never free text; ATS scoring/fit/exporters keep working

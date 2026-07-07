@@ -3,7 +3,7 @@ import { z } from "zod";
 import { resumeToDocx } from "@/lib/export/docx";
 import { resumeToPdf } from "@/lib/export/pdf";
 import { BASELINE_STYLE, fitToOnePage } from "@/lib/layout/fit";
-import { findPlaceholders } from "@/lib/placeholders";
+import { fillPlaceholdersInResume } from "@/lib/placeholders";
 import { clientIp, rateLimit } from "@/lib/rate-limit";
 import { BulletMetaSchema, ResumeSchema } from "@/lib/schema";
 
@@ -46,29 +46,16 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "Invalid JSON body." }, { status: 400 });
   }
 
-  // Never ship raw placeholders ([X%], [NUMBER], …) in an exported resume.
-  const placeholders = findPlaceholders(body.resume);
-  if (placeholders.length > 0) {
-    return NextResponse.json(
-      {
-        error:
-          "Resume contains unresolved placeholders — fill in real values before exporting.",
-        placeholders: placeholders.map((p) => ({
-          location: p.location,
-          token: p.token,
-        })),
-      },
-      { status: 422 },
-    );
-  }
-
   try {
-    let resume = body.resume;
+    // Never ship raw placeholder tokens ([X%], [NUMBER], …): any that are
+    // still present get a realistic estimated value. Exported files contain
+    // clean text only — and export is never blocked.
+    let resume = fillPlaceholdersInResume(body.resume).resume;
     let style = BASELINE_STYLE;
     let fitsOnePage: boolean | null = null;
 
     if (body.forceOnePage) {
-      const fit = await fitToOnePage(body.resume, body.bulletMeta, body.sectionOrder);
+      const fit = await fitToOnePage(resume, body.bulletMeta, body.sectionOrder);
       resume = fit.resume;
       style = fit.style;
       fitsOnePage = fit.fitsOnePage;

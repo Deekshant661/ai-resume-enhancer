@@ -3,7 +3,6 @@
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { applyOptimizations } from "@/lib/apply";
-import { findPlaceholders } from "@/lib/placeholders";
 import { useAppStore } from "@/store/app-store";
 import { FileDown, Loader2 } from "lucide-react";
 import { toast } from "sonner";
@@ -18,19 +17,6 @@ export function ExportButtons() {
     // The user's edited version (if they opened the editor) is the final say.
     const optimized =
       editedResume ?? applyOptimizations(resume, result, acceptedChanges);
-
-    // Block export while unresolved placeholders ([X%], [NUMBER], …) remain.
-    const placeholders = findPlaceholders(optimized);
-    if (placeholders.length > 0) {
-      toast.error("Fill in placeholders before exporting", {
-        description: `${placeholders.length} unresolved: ${placeholders
-          .slice(0, 3)
-          .map((p) => `${p.token} in ${p.location}`)
-          .join("; ")}${placeholders.length > 3 ? "; …" : ""}. Use the editor or exclude those rewrites.`,
-        duration: 8000,
-      });
-      return;
-    }
 
     setBusy(format);
     try {
