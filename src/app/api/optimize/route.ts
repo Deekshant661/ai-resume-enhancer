@@ -9,6 +9,8 @@ import {
 } from "@/lib/llm";
 import { LLMError } from "@/lib/llm/provider";
 import { saveOptimization } from "@/lib/history";
+import { applyOptimizations } from "@/lib/apply";
+import { fitToOnePage } from "@/lib/layout/fit";
 import { clientIp, rateLimit } from "@/lib/rate-limit";
 import { OptimizationResultSchema } from "@/lib/schema";
 
@@ -67,7 +69,10 @@ export async function POST(req: Request) {
     const det = deterministicScore(resume, body.jobDescription, body.resumeText);
     const blended = blendScores(det, scoreAndGaps);
 
-    const result = OptimizationResultSchema.parse({
+    // Predict one-page fit for the optimized resume (all changes applied) so
+    // the UI can show the fit badge / warning up front. Deterministic — no
+    // API call.
+    const preliminary = OptimizationResultSchema.parse({
       overallScore: blended.overallScore,
       subScores: blended.subScores,
       gaps: scoreAndGaps.gaps,
@@ -75,7 +80,20 @@ export async function POST(req: Request) {
       reorderSuggestions: rewrite.reorderSuggestions,
       tailoredSummary: rewrite.tailoredSummary,
       coverLetter: coverLetter.coverLetter,
+      bulletMeta: rewrite.bulletMeta,
     });
+    const fit = await fitToOnePage(
+      applyOptimizations(resume, preliminary),
+      rewrite.bulletMeta,
+    );
+    const result: typeof preliminary = {
+      ...preliminary,
+      fitReport: {
+        fitsOnePage: fit.fitsOnePage,
+        adjustmentsApplied: fit.adjustmentsApplied,
+        itemsTrimmed: fit.itemsTrimmed,
+      },
+    };
 
     // Optional, flag-gated history: stores scores/counts only, never content.
     void saveOptimization({

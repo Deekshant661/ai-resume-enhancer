@@ -97,6 +97,23 @@ export const ChangeSchema = z.object({
   rationale: z.string(),
 });
 
+/** LLM importance ranking for one bullet (one-page fit assist). */
+export const BulletMetaSchema = z.object({
+  /** Exact text of the bullet in the FINAL (optimized) resume. */
+  text: z.string(),
+  /** 0–1 relevance to this JD; ≥ 0.8 means JD-critical (never condensed/dropped). */
+  relevanceScore: z.number().min(0).max(1),
+  /** Shorter faithful rewrite (same facts/keywords, no fabrication). */
+  condensedVersion: z.string().default(""),
+});
+
+/** Produced by the deterministic layout engine, not the LLM. */
+export const FitReportSchema = z.object({
+  fitsOnePage: z.boolean(),
+  adjustmentsApplied: z.array(z.string()).default([]),
+  itemsTrimmed: z.array(z.string()).default([]),
+});
+
 export const ReorderSuggestionSchema = z.object({
   item: z.string(),
   from: z.number().int().min(0),
@@ -112,6 +129,8 @@ export const OptimizationResultSchema = z.object({
   reorderSuggestions: z.array(ReorderSuggestionSchema).default([]),
   tailoredSummary: z.string().default(""),
   coverLetter: z.string().default(""),
+  bulletMeta: z.array(BulletMetaSchema).default([]),
+  fitReport: FitReportSchema.optional(),
 });
 
 /* ------------------------------------------------------------------ */
@@ -128,6 +147,7 @@ export const RewriteResultSchema = z.object({
   changes: z.array(ChangeSchema).default([]),
   reorderSuggestions: z.array(ReorderSuggestionSchema).default([]),
   tailoredSummary: z.string().default(""),
+  bulletMeta: z.array(BulletMetaSchema).default([]),
 });
 
 export const CoverLetterResultSchema = z.object({
@@ -149,6 +169,8 @@ export type SubScores = z.infer<typeof SubScoresSchema>;
 export type Gap = z.infer<typeof GapSchema>;
 export type Change = z.infer<typeof ChangeSchema>;
 export type ReorderSuggestion = z.infer<typeof ReorderSuggestionSchema>;
+export type BulletMeta = z.infer<typeof BulletMetaSchema>;
+export type FitReport = z.infer<typeof FitReportSchema>;
 export type OptimizationResult = z.infer<typeof OptimizationResultSchema>;
 export type ScoreAndGaps = z.infer<typeof ScoreAndGapsSchema>;
 export type RewriteResult = z.infer<typeof RewriteResultSchema>;

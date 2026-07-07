@@ -2,14 +2,17 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { resumeToDocx } from "@/lib/export/docx";
 import { resumeToPdf } from "@/lib/export/pdf";
+import { BASELINE_STYLE, fitToOnePage } from "@/lib/layout/fit";
 import { clientIp, rateLimit } from "@/lib/rate-limit";
-import { ResumeSchema } from "@/lib/schema";
+import { BulletMetaSchema, ResumeSchema } from "@/lib/schema";
 
 export const runtime = "nodejs";
 
 const BodySchema = z.object({
   format: z.enum(["pdf", "docx"]),
   resume: ResumeSchema,
+  forceOnePage: z.boolean().default(false),
+  bulletMeta: z.array(BulletMetaSchema).default([]),
 });
 
 export async function POST(req: Request) {
@@ -42,10 +45,21 @@ export async function POST(req: Request) {
   }
 
   try {
+    let resume = body.resume;
+    let style = BASELINE_STYLE;
+    let fitsOnePage: boolean | null = null;
+
+    if (body.forceOnePage) {
+      const fit = await fitToOnePage(body.resume, body.bulletMeta);
+      resume = fit.resume;
+      style = fit.style;
+      fitsOnePage = fit.fitsOnePage;
+    }
+
     const isPdf = body.format === "pdf";
     const bytes = isPdf
-      ? await resumeToPdf(body.resume)
-      : await resumeToDocx(body.resume);
+      ? await resumeToPdf(resume, style)
+      : await resumeToDocx(resume, style);
 
     const name = body.resume.contact.name.replace(/[^\w-]+/g, "_") || "resume";
     return new NextResponse(new Uint8Array(bytes), {
@@ -54,6 +68,7 @@ export async function POST(req: Request) {
           ? "application/pdf"
           : "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
         "Content-Disposition": `attachment; filename="${name}_optimized.${body.format}"`,
+        ...(fitsOnePage === null ? {} : { "X-Fits-One-Page": String(fitsOnePage) }),
       },
     });
   } catch {

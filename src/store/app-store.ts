@@ -12,9 +12,11 @@ interface AppState {
   result: OptimizationResult | null;
   acceptedChanges: number[];
   error: string | null;
+  forceOnePage: boolean;
 
   setResumeText: (text: string, fileName?: string) => void;
   setJdText: (text: string) => void;
+  setForceOnePage: (on: boolean) => void;
   startOptimizing: () => void;
   setResults: (resume: Resume, result: OptimizationResult) => void;
   failOptimizing: (error: string) => void;
@@ -31,10 +33,12 @@ export const useAppStore = create<AppState>((set) => ({
   result: null,
   acceptedChanges: [],
   error: null,
+  forceOnePage: true,
 
   setResumeText: (text, fileName = "") =>
     set({ resumeText: text, resumeFileName: fileName }),
   setJdText: (text) => set({ jdText: text }),
+  setForceOnePage: (on) => set({ forceOnePage: on }),
   startOptimizing: () => set({ phase: "optimizing", error: null }),
   setResults: (resume, result) =>
     set({

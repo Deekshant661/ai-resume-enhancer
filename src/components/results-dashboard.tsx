@@ -12,6 +12,11 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { CoverLetterView } from "@/components/cover-letter";
 import { DiffView } from "@/components/diff-view";
 import { ExportButtons } from "@/components/export-buttons";
+import {
+  FitAdjustmentsPanel,
+  FitBadge,
+  OnePageToggle,
+} from "@/components/fit-panel";
 import { GapsPanel } from "@/components/gaps-panel";
 import { ReorderPanel } from "@/components/reorder-panel";
 import { ScoreRing } from "@/components/score-ring";
@@ -27,16 +32,20 @@ export function ResultsDashboard() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="text-2xl font-semibold tracking-tight">
-            Optimization results
-          </h2>
+          <div className="flex flex-wrap items-center gap-2">
+            <h2 className="text-2xl font-semibold tracking-tight">
+              Optimization results
+            </h2>
+            {result.fitReport && <FitBadge report={result.fitReport} />}
+          </div>
           <p className="text-sm text-muted-foreground">
             {result.changes.length} suggested rewrite
             {result.changes.length === 1 ? "" : "s"} · {result.gaps.length} gap
             {result.gaps.length === 1 ? "" : "s"} found
           </p>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-3">
+          <OnePageToggle />
           <ExportButtons />
           <Button variant="ghost" onClick={reset}>
             <RotateCcw className="mr-2 h-4 w-4" />
@@ -107,7 +116,8 @@ export function ResultsDashboard() {
           <TabsTrigger value="cover-letter">Cover letter</TabsTrigger>
         </TabsList>
 
-        <TabsContent value="changes" className="mt-4">
+        <TabsContent value="changes" className="mt-4 space-y-4">
+          {result.fitReport && <FitAdjustmentsPanel report={result.fitReport} />}
           <DiffView changes={result.changes} />
         </TabsContent>
 

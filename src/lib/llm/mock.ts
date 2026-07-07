@@ -93,8 +93,38 @@ function mockScoreAndGaps(user: string) {
   };
 }
 
+function condense(bullet: string): string {
+  const words = bullet
+    .replace(/\((.*?)\)/g, "")
+    .split(/\s+/)
+    .filter((w) => !/^(the|a|an|very|successfully|effectively|various|multiple)$/i.test(w));
+  return words.slice(0, 10).join(" ").replace(/[,;:]$/, "");
+}
+
+function mockBulletMeta(resume: Resume | null, jd: string, changedBullet?: { before: string; after: string }) {
+  if (!resume) return [];
+  const jdTokens = new Set(tokenize(jd));
+  const bullets = [
+    ...resume.experience.flatMap((e) => e.bullets),
+    ...resume.projects.flatMap((p) => p.bullets),
+  ];
+  return bullets.map((original) => {
+    const text =
+      changedBullet && original === changedBullet.before
+        ? changedBullet.after
+        : original;
+    const tokens = tokenize(text);
+    const overlap = tokens.filter((t) => jdTokens.has(t)).length;
+    const relevanceScore = tokens.length
+      ? Math.min(0.95, Math.round((overlap / tokens.length) * 100) / 100 + 0.15)
+      : 0.3;
+    return { text, relevanceScore, condensedVersion: condense(text) };
+  });
+}
+
 function mockRewrite(user: string) {
   const resumeJson = user.match(/RESUME \(structured JSON\):\n([\s\S]*?)\n\nJOB/)?.[1] ?? "{}";
+  const jd = user.match(/JOB DESCRIPTION:\n---\n([\s\S]*?)\n---/)?.[1] ?? "";
   let resume: Resume | null = null;
   try {
     resume = JSON.parse(resumeJson) as Resume;
@@ -103,14 +133,21 @@ function mockRewrite(user: string) {
   }
   const firstBullet = resume?.experience?.[0]?.bullets?.[0] ?? "";
   const skills = resume?.skills?.slice(0, 3).join(", ") || "core skills";
+  const changedBullet = firstBullet
+    ? {
+        before: firstBullet,
+        after: `${firstBullet.replace(/\.$/, "")}, improving results by [X%].`,
+      }
+    : undefined;
 
   return {
-    changes: firstBullet
+    bulletMeta: mockBulletMeta(resume, jd, changedBullet),
+    changes: changedBullet
       ? [
           {
             section: "experience (bullet 1)",
-            before: firstBullet,
-            after: `${firstBullet.replace(/\.$/, "")}, improving results by [X%].`,
+            before: changedBullet.before,
+            after: changedBullet.after,
             rationale:
               "Adds a quantified-impact placeholder ([X%]) for you to confirm with a real figure. (mock suggestion)",
           },

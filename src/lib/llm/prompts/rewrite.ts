@@ -8,7 +8,10 @@ Respond with ONLY a JSON object (no prose, no code fences) with exactly this sha
   "reorderSuggestions": [
     { "item": "", "from": 0, "to": 0, "reason": "" }
   ],
-  "tailoredSummary": ""
+  "tailoredSummary": "",
+  "bulletMeta": [
+    { "text": "", "relevanceScore": 0.0, "condensedVersion": "" }
+  ]
 }
 
 Hard rules (factual preservation — NON-NEGOTIABLE):
@@ -22,7 +25,12 @@ Change rules:
 - "before" is the exact original text; "after" is the improved text.
 - "rationale" explains in 1-2 sentences why this change helps for THIS job (keyword alignment, impact, clarity). Mention when a metric is a placeholder to confirm.
 - reorderSuggestions: recommend moving the most JD-relevant experiences/projects higher. "item" describes what to move, "from"/"to" are zero-based positions within its list.
-- tailoredSummary: a 2-3 sentence professional summary written for THIS job, using only true facts from the resume.`;
+- tailoredSummary: a 2-3 sentence professional summary written for THIS job, using only true facts from the resume.
+
+bulletMeta rules (used by a deterministic one-page layout engine — accuracy matters):
+- Include ONE entry for EVERY experience and project bullet as it appears in the FINAL resume (i.e. after your "changes" are applied; use the "after" text for bullets you rewrote, the original text otherwise). "text" must match that final bullet text EXACTLY, character for character.
+- relevanceScore: 0-1 importance of the bullet to THIS job description. Reserve 0.8+ for JD-critical bullets (direct evidence of a must-have requirement); typical bullets 0.3-0.7; filler 0-0.3.
+- condensedVersion: the same fact in fewer words (target under ~12 words, one printed line). Keep numbers, keywords, and the action verb; drop filler and pronouns. NEVER add or change facts. If a bullet is already minimal, return it unchanged.`;
 
 export function rewriteUser(
   resumeJson: string,

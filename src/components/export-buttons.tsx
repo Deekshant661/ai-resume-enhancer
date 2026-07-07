@@ -8,7 +8,7 @@ import { FileDown, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 
 export function ExportButtons() {
-  const { resume, result, acceptedChanges } = useAppStore();
+  const { resume, result, acceptedChanges, forceOnePage } = useAppStore();
   const [busy, setBusy] = useState<"pdf" | "docx" | null>(null);
 
   const download = async (format: "pdf" | "docx") => {
@@ -19,7 +19,12 @@ export function ExportButtons() {
       const res = await fetch("/api/export", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ format, resume: optimized }),
+        body: JSON.stringify({
+          format,
+          resume: optimized,
+          forceOnePage,
+          bulletMeta: result.bulletMeta,
+        }),
       });
       if (!res.ok) {
         const data = (await res.json().catch(() => null)) as {

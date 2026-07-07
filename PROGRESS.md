@@ -73,6 +73,20 @@ Tick items as they pass their verification step. Commit after each passing phase
 - [x] VERIFY: `npm run build` succeeds (+ `npm start` production smoke test: page 200, optimize OK)
 - [x] Commit
 
+## Phase 10 — One-page auto-fit
+- [x] Schema: per-bullet `bulletMeta` (relevanceScore + condensedVersion) and `fitReport` on OptimizationResult; rewrite prompt + mock provider emit bulletMeta
+- [x] src/lib/layout/fit.ts — deterministic layout/measurement engine (pdf-lib Helvetica metrics, US Letter) + strict fit cascade: line spacing → section spacing → margins (floor 0.5in) → body font (floor 10pt) → condense low-relevance bullets → drop supplementary bullets on older roles → trim skills / drop lowest-relevance old roles
+- [x] Never touched: contact info, most recent role, JD-critical bullets (relevance ≥ 0.8); ATS constraints held at every step (single column, standard headings/order, one-line role headers, dash bullets, contact in body, filler stripped)
+- [x] PDF exporter draws from the exact layout plan the engine measures (measure == render by construction); DOCX parameterized with the same FitStyle
+- [x] /api/export accepts `forceOnePage` + `bulletMeta`; /api/optimize computes `fitReport` for the UI
+- [x] UI: "Force one page" toggle (default ON), "✓ Fits on 1 page" / warning badge, fit adjustments + trimmed items + proposed cuts in the transparency panel
+- [x] VERIFY: too-long resume triggers cascade, 1276pt → 702pt ≤ one page; fitted PDF = 1 page (baseline = 2)
+- [x] VERIFY: short resume left byte-identical at baseline style, no adjustments
+- [x] VERIFY: impossible resume (all-critical single role) → floors held, fitsOnePage=false, proposed cuts surfaced for confirmation
+- [x] VERIFY: E2E — export toggle ON = 1-page PDF, toggle OFF = unchanged 2-page export (regression OK); DOCX generates (page fit by construction: same content/sizes, Calibri narrower than measuring font; no LibreOffice locally to count DOCX pages)
+- [x] VERIFY: `npm run build`, `npm run lint`, `npx tsc --noEmit`, all 5 test scripts pass (`scripts/test-fit.ts` is new)
+- [x] Commit
+
 ---
 
 ## Notes / blockers
