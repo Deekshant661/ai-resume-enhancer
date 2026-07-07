@@ -22,9 +22,11 @@ import {
   type SectionEditorProps,
 } from "@/components/editor/section-editors";
 import { moveItem, SortableList, SortableRow } from "@/components/editor/sortable";
+import { ResumePreview } from "@/components/editor/resume-preview";
 import { FitBadge } from "@/components/fit-panel";
+import { BASELINE_STYLE, fitToOnePage, type FitStyle } from "@/lib/layout/fit";
 import { DEFAULT_SECTION_ORDER, type SectionKey } from "@/lib/layout/sections";
-import type { FitReport, Resume } from "@/lib/schema";
+import type { Resume } from "@/lib/schema";
 import { useAppStore } from "@/store/app-store";
 import {
   FileDown,
@@ -147,6 +149,8 @@ export function ResumeEditor() {
   const [confirmDelete, setConfirmDelete] = useState<SectionKey | null>(null);
   const [busyExport, setBusyExport] = useState<"pdf" | "docx" | null>(null);
   const [refitting, setRefitting] = useState(false);
+  const [view, setView] = useState<"preview" | "form">("preview");
+  const [liveStyle, setLiveStyle] = useState<FitStyle>(BASELINE_STYLE);
 
   useEffect(() => {
     openEditor();
@@ -162,36 +166,39 @@ export function ResumeEditor() {
     );
   }, [editedResume, result?.estimates]);
 
-  // Live one-page fit re-check, debounced. Badge only — never auto-trims
+  // Live one-page fit re-check, debounced, computed locally with the SAME
+  // engine the exporters use. Badge + preview style only — never auto-trims
   // the user's edits.
   const fitTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   useEffect(() => {
     if (!editedResume) return;
     if (fitTimer.current) clearTimeout(fitTimer.current);
+    let cancelled = false;
     fitTimer.current = setTimeout(() => {
       void (async () => {
         try {
-          const res = await fetch("/api/fit", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              resume: editedResume,
-              bulletMeta: result?.bulletMeta ?? [],
-              sectionOrder,
-            }),
+          const fit = await fitToOnePage(
+            editedResume,
+            result?.bulletMeta ?? [],
+            sectionOrder,
+          );
+          if (cancelled) return;
+          setEditorFit({
+            fitsOnePage: fit.fitsOnePage,
+            adjustmentsApplied: fit.adjustmentsApplied,
+            itemsTrimmed: fit.itemsTrimmed,
           });
-          if (!res.ok) return; // rate-limited or transient — keep last badge
-          const data = (await res.json()) as { fitReport: FitReport };
-          setEditorFit(data.fitReport);
+          setLiveStyle(forceOnePage ? fit.style : BASELINE_STYLE);
         } catch {
-          // network hiccup — keep the previous badge
+          // keep the previous badge
         }
       })();
-    }, 800);
+    }, 400);
     return () => {
+      cancelled = true;
       if (fitTimer.current) clearTimeout(fitTimer.current);
     };
-  }, [editedResume, sectionOrder, result?.bulletMeta, setEditorFit]);
+  }, [editedResume, sectionOrder, result?.bulletMeta, forceOnePage, setEditorFit]);
 
   if (!editedResume) return null;
 
@@ -204,26 +211,24 @@ export function ResumeEditor() {
   const refit = async () => {
     setRefitting(true);
     try {
-      const res = await fetch("/api/fit", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          resume: editedResume,
-          bulletMeta: result?.bulletMeta ?? [],
-          sectionOrder,
-          apply: true,
-        }),
+      const fit = await fitToOnePage(
+        editedResume,
+        result?.bulletMeta ?? [],
+        sectionOrder,
+      );
+      updateEdited(fit.resume);
+      setEditorFit({
+        fitsOnePage: fit.fitsOnePage,
+        adjustmentsApplied: fit.adjustmentsApplied,
+        itemsTrimmed: fit.itemsTrimmed,
       });
-      if (!res.ok) throw new Error("Re-fit failed.");
-      const data = (await res.json()) as { fitReport: FitReport; resume: Resume };
-      updateEdited(data.resume);
-      setEditorFit(data.fitReport);
-      const n = data.fitReport.adjustmentsApplied.length;
+      setLiveStyle(fit.style);
+      const n = fit.adjustmentsApplied.length;
       toast.success(
-        data.fitReport.fitsOnePage
+        fit.fitsOnePage
           ? `Re-fit to one page (${n} adjustment${n === 1 ? "" : "s"})`
           : "Still over one page at readability floors — see suggested cuts",
-        { description: data.fitReport.adjustmentsApplied.join("; ") || undefined },
+        { description: fit.adjustmentsApplied.join("; ") || undefined },
       );
     } catch {
       toast.error("Re-fit failed — try again.");
@@ -280,6 +285,22 @@ export function ResumeEditor() {
       {/* Toolbar */}
       <div className="flex flex-wrap items-center gap-2 rounded-md border bg-muted/30 p-2">
         {editorFit && <FitBadge report={editorFit} />}
+        <div className="flex overflow-hidden rounded-md border">
+          {(["preview", "form"] as const).map((v) => (
+            <button
+              key={v}
+              type="button"
+              onClick={() => setView(v)}
+              className={`px-2.5 py-1 text-xs font-medium capitalize transition-colors ${
+                view === v
+                  ? "bg-primary text-primary-foreground"
+                  : "bg-background text-muted-foreground hover:bg-muted"
+              }`}
+            >
+              {v}
+            </button>
+          ))}
+        </div>
         <div className="mx-1 h-5 w-px bg-border" />
         <Button variant="ghost" size="sm" disabled={past.length === 0} onClick={undo}>
           <Undo2 className="mr-1 h-3.5 w-3.5" /> Undo
@@ -328,6 +349,15 @@ export function ResumeEditor() {
         </div>
       )}
 
+      {view === "preview" && (
+        <ResumePreview
+          style={liveStyle}
+          onOpenForm={() => setView("form")}
+        />
+      )}
+
+      {view === "form" && (
+        <>
       {/* Contact (always present, not reorderable — ATS: contact stays first) */}
       <Card>
         <CardContent className="pt-5">
@@ -392,6 +422,8 @@ export function ResumeEditor() {
             </Button>
           ))}
         </div>
+      )}
+        </>
       )}
 
       {/* Section delete confirm */}

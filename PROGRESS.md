@@ -111,6 +111,18 @@ Tick items as they pass their verification step. Commit after each passing phase
 - [x] VERIFY: `npm run build`, `npm run lint`, `npx tsc --noEmit`, all 7 test scripts pass
 - [ ] Manual: visual DnD smoke on desktop + narrow viewport (touch sensors configured; needs a human drag)
 
+## Phase 11 addition — WYSIWYG live preview (preview == export)
+- [x] LayoutItem gains a `source` tag (which resume field produced each line); exporters ignore it, so PDF/DOCX output is unchanged
+- [x] src/components/editor/resume-preview.tsx renders the resume from the SAME buildLayout() the PDF exporter draws — measured line breaks, heights, fonts, margins; not an ad-hoc HTML view, so it cannot drift
+- [x] One-page boundary drawn at the physical page edge (red dashed "page 1 ends here" when content overflows); fit badge sits on the preview toolbar
+- [x] Fit + style computed locally in the browser with the same fitToOnePage engine (debounced 400ms after each edit) — live badge, no network round-trip
+- [x] Editing on the preview surface: click any text line to edit in place (structured blocks like role headers/contact jump to Form view); drag handles reorder sections, entries, and bullets directly on the page; Preview/Form toggle in the toolbar
+- [x] AI-estimated numbers highlighted on the preview (sky underline + "est" chip); raw tokens flagged too; exports remain clean plain text
+- [x] Export PDF / Export DOCX buttons on the preview toolbar export exactly what's shown
+- [x] VERIFY: `npx tsx scripts/test-preview.ts` — preview lines == exported PDF text line-for-line (baseline AND fitted styles), every editable line carries a source tag, fit badge == preview boundary == actual PDF page count
+- [x] VERIFY: all 8 test scripts, `npm run build` (first-load JS still 140kB; preview/pdf-lib in the lazy editor chunk), `npm run lint`, `npx tsc --noEmit`
+- [ ] Manual: click-to-edit + drag on the preview in a real browser (desktop + narrow viewport)
+
 ---
 
 ## Notes / blockers

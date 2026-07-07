@@ -66,6 +66,8 @@ export interface LayoutItem {
   /** Vertical space this item consumes (line height or rule height). */
   heightPt: number;
   gapAfterPt: number;
+  /** Which resume field produced this line (preview editing; export ignores). */
+  source?: string;
 }
 
 export interface Fonts {
@@ -117,6 +119,8 @@ interface Block {
   indentPt?: number;
   center?: boolean;
   gapAfterPt?: number;
+  /** Which resume field produced this block (used by the live preview). */
+  source?: string;
 }
 
 export function contentWidthPt(style: FitStyle): number {
@@ -158,11 +162,12 @@ export function buildLayout(
         center: block.center ?? false,
         heightPt: sizePt * style.lineSpacing,
         gapAfterPt: i === lines.length - 1 ? (block.gapAfterPt ?? 0) : 0,
+        source: block.source,
       });
     });
   };
 
-  const pushHeading = (title: string) => {
+  const pushHeading = (title: string, source?: string) => {
     // Section gap sits above the heading: attach it to the previous item so
     // rendering and measuring treat it identically.
     if (items.length > 0) items[items.length - 1].gapAfterPt += style.sectionGapPt;
@@ -175,6 +180,7 @@ export function buildLayout(
       center: false,
       heightPt: style.headingPt * style.lineSpacing,
       gapAfterPt: 0,
+      source,
     });
     items.push({
       kind: "rule",
@@ -185,12 +191,13 @@ export function buildLayout(
       center: false,
       heightPt: 1,
       gapAfterPt: 4,
+      source,
     });
   };
 
   // 1. Contact — in the body, never a header/footer region.
   if (resume.contact.name) {
-    pushText({ text: resume.contact.name, bold: true, sizePt: style.namePt, center: true, gapAfterPt: 2 });
+    pushText({ text: resume.contact.name, bold: true, sizePt: style.namePt, center: true, gapAfterPt: 2, source: "contact" });
   }
   const contactLine = [
     resume.contact.email,
@@ -202,20 +209,20 @@ export function buildLayout(
     .filter(Boolean)
     .join(" | ");
   if (contactLine) {
-    pushText({ text: contactLine, sizePt: Math.max(style.bodyPt - 1.5, 9), center: true, gapAfterPt: 2 });
+    pushText({ text: contactLine, sizePt: Math.max(style.bodyPt - 1.5, 9), center: true, gapAfterPt: 2, source: "contact" });
   }
 
   // Body sections, in the (user-reorderable) ATS-safe section order.
   const sections: Record<SectionKey, () => void> = {
     summary: () => {
       if (!resume.summary) return;
-      pushHeading("Professional Summary");
-      pushText({ text: resume.summary, gapAfterPt: style.paraGapPt });
+      pushHeading("Professional Summary", "heading.summary");
+      pushText({ text: resume.summary, gapAfterPt: style.paraGapPt, source: "summary" });
     },
     experience: () => {
       if (!resume.experience.length) return;
-      pushHeading("Work Experience");
-      for (const exp of resume.experience) {
+      pushHeading("Work Experience", "heading.experience");
+      resume.experience.forEach((exp, ei) => {
         const dates = [exp.startDate, exp.endDate].filter(Boolean).join(" - ");
         const header = [
           [exp.title, exp.company].filter(Boolean).join(", "),
@@ -224,30 +231,31 @@ export function buildLayout(
         ]
           .filter(Boolean)
           .join(" | ");
-        pushText({ text: header, bold: true, gapAfterPt: 1 });
-        for (const b of exp.bullets) {
-          pushText({ text: `- ${b}`, indentPt: 10, gapAfterPt: 1 });
-        }
+        pushText({ text: header, bold: true, gapAfterPt: 1, source: `experience.${ei}.header` });
+        exp.bullets.forEach((b, bi) => {
+          pushText({ text: `- ${b}`, indentPt: 10, gapAfterPt: 1, source: `experience.${ei}.bullets.${bi}` });
+        });
         items[items.length - 1].gapAfterPt = style.paraGapPt;
-      }
+      });
     },
     projects: () => {
       if (!resume.projects.length) return;
-      pushHeading("Projects");
-      for (const proj of resume.projects) {
+      pushHeading("Projects", "heading.projects");
+      resume.projects.forEach((proj, pi) => {
         const header = [proj.name, proj.technologies.join(", ")].filter(Boolean).join(" | ");
-        pushText({ text: header, bold: true, gapAfterPt: 1 });
-        if (proj.description) pushText({ text: proj.description, indentPt: 10, gapAfterPt: 1 });
-        for (const b of proj.bullets) {
-          pushText({ text: `- ${b}`, indentPt: 10, gapAfterPt: 1 });
-        }
+        pushText({ text: header, bold: true, gapAfterPt: 1, source: `projects.${pi}.header` });
+        if (proj.description)
+          pushText({ text: proj.description, indentPt: 10, gapAfterPt: 1, source: `projects.${pi}.description` });
+        proj.bullets.forEach((b, bi) => {
+          pushText({ text: `- ${b}`, indentPt: 10, gapAfterPt: 1, source: `projects.${pi}.bullets.${bi}` });
+        });
         items[items.length - 1].gapAfterPt = style.paraGapPt;
-      }
+      });
     },
     education: () => {
       if (!resume.education.length) return;
-      pushHeading("Education");
-      for (const ed of resume.education) {
+      pushHeading("Education", "heading.education");
+      resume.education.forEach((ed, ei) => {
         const dates = [ed.startDate, ed.endDate].filter(Boolean).join(" - ");
         const line = [
           [[ed.degree, ed.field].filter(Boolean).join(", "), ed.institution]
@@ -257,27 +265,30 @@ export function buildLayout(
         ]
           .filter(Boolean)
           .join(" | ");
-        pushText({ text: line, bold: true, gapAfterPt: 1 });
-        for (const d of ed.details) pushText({ text: `- ${d}`, indentPt: 10, gapAfterPt: 1 });
+        pushText({ text: line, bold: true, gapAfterPt: 1, source: `education.${ei}.header` });
+        ed.details.forEach((d, di) =>
+          pushText({ text: `- ${d}`, indentPt: 10, gapAfterPt: 1, source: `education.${ei}.details.${di}` }),
+        );
         items[items.length - 1].gapAfterPt = style.paraGapPt;
-      }
+      });
     },
     certifications: () => {
       if (!resume.certifications.length) return;
-      pushHeading("Certifications");
-      for (const cert of resume.certifications) {
+      pushHeading("Certifications", "heading.certifications");
+      resume.certifications.forEach((cert, ci) => {
         pushText({
           text: `- ${[cert.name, cert.issuer, cert.date].filter(Boolean).join(" | ")}`,
           indentPt: 10,
           gapAfterPt: 1,
+          source: `certifications.${ci}`,
         });
-      }
+      });
       items[items.length - 1].gapAfterPt = style.paraGapPt;
     },
     skills: () => {
       if (!resume.skills.length) return;
-      pushHeading("Skills");
-      pushText({ text: resume.skills.join(", "), gapAfterPt: 0 });
+      pushHeading("Skills", "heading.skills");
+      pushText({ text: resume.skills.join(", "), gapAfterPt: 0, source: "skills" });
     },
   };
   for (const key of order) sections[key]();
