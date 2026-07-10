@@ -1,5 +1,7 @@
 # AI Resume Copilot
 
+**🔗 Live demo: https://ai-resume-enhancer-seven.vercel.app**
+
 An intelligent resume optimizer: upload your resume (PDF/DOCX) or paste it, paste a job description, and get:
 
 - **ATS Match Score** (0–100) with sub-scores for keyword match, skills coverage, formatting, and quantified impact — a hybrid of a deterministic keyword model and a recruiter-style LLM review
