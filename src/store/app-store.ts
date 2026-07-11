@@ -1,4 +1,5 @@
 import { create } from "zustand";
+import { createJSONStorage, persist } from "zustand/middleware";
 import { applyOptimizations } from "@/lib/apply";
 import { DEFAULT_SECTION_ORDER, type SectionKey } from "@/lib/layout/sections";
 import type { FitReport, OptimizationResult, Resume } from "@/lib/schema";
@@ -51,7 +52,20 @@ interface AppState {
   setEditorFit: (report: FitReport | null) => void;
 }
 
-export const useAppStore = create<AppState>((set, get) => ({
+// sessionStorage keeps a run alive across refreshes/page navigation but dies
+// with the tab — resume content never touches a server or durable storage.
+const noopStorage: Storage = {
+  length: 0,
+  clear: () => {},
+  getItem: () => null,
+  key: () => null,
+  removeItem: () => {},
+  setItem: () => {},
+};
+
+export const useAppStore = create<AppState>()(
+  persist(
+    (set, get) => ({
   resumeText: "",
   resumeFileName: "",
   jdText: "",
@@ -187,5 +201,28 @@ export const useAppStore = create<AppState>((set, get) => ({
       };
     }),
 
-  setEditorFit: (report) => set({ editorFit: report }),
-}));
+      setEditorFit: (report) => set({ editorFit: report }),
+    }),
+    {
+      name: "resume-copilot",
+      version: 1,
+      storage: createJSONStorage(() =>
+        typeof window !== "undefined" ? window.sessionStorage : noopStorage,
+      ),
+      // Undo/redo stacks and transient flags stay in-memory only.
+      partialize: (s) => ({
+        resumeText: s.resumeText,
+        resumeFileName: s.resumeFileName,
+        jdText: s.jdText,
+        resume: s.resume,
+        result: s.result,
+        acceptedChanges: s.acceptedChanges,
+        forceOnePage: s.forceOnePage,
+        editedResume: s.editedResume,
+        aiResume: s.aiResume,
+        sectionOrder: s.sectionOrder,
+        editorFit: s.editorFit,
+      }),
+    },
+  ),
+);

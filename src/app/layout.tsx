@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import localFont from "next/font/local";
 import { Toaster } from "@/components/ui/sonner";
+import { SiteFooter } from "@/components/site/site-footer";
+import { SiteHeader } from "@/components/site/site-header";
 import "./globals.css";
 
 const geistSans = localFont({
@@ -15,9 +17,12 @@ const geistMono = localFont({
 });
 
 export const metadata: Metadata = {
-  title: "AI Resume Copilot — ATS score, gap analysis & tailored rewrites",
+  title: {
+    default: "Resume Copilot — ATS score, gap analysis & tailored rewrites",
+    template: "%s · Resume Copilot",
+  },
   description:
-    "Upload your resume, paste a job description, and get an ATS match score, skill-gap analysis, transparent section rewrites, a tailored summary, and a cover letter. Export as PDF or DOCX.",
+    "Upload your resume, paste a job description, and get an ATS match score, skill-gap analysis, transparent rewrites, a live one-page editor, and clean PDF/DOCX exports.",
 };
 
 export default function RootLayout({
@@ -28,9 +33,11 @@ export default function RootLayout({
   return (
     <html lang="en">
       <body
-        className={`${geistSans.variable} ${geistMono.variable} antialiased`}
+        className={`${geistSans.variable} ${geistMono.variable} flex min-h-screen flex-col antialiased`}
       >
-        {children}
+        <SiteHeader />
+        <div className="flex-1">{children}</div>
+        <SiteFooter />
         <Toaster richColors position="top-center" />
       </body>
     </html>

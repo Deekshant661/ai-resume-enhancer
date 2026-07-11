@@ -123,6 +123,16 @@ Tick items as they pass their verification step. Commit after each passing phase
 - [x] VERIFY: all 8 test scripts, `npm run build` (first-load JS still 140kB; preview/pdf-lib in the lazy editor chunk), `npm run lint`, `npx tsc --noEmit`
 - [ ] Manual: click-to-edit + drag on the preview in a real browser (desktop + narrow viewport)
 
+## Phase 12 — Multi-page restructure + Modern SaaS frontend
+- [x] Real routes replace the single-page phase machine: `/` marketing landing · `/upload` inputs · `/analysis` score/gaps/rewrites · `/editor` preview+export (+ cover letter tab, per user decision)
+- [x] Landing: dark navy hero with "measured resume" signature graphic (score chip, relevance/margin annotations, page-1 boundary, fits badge), 6 feature cards, 3-step how-it-works, honesty-guardrail note, dark CTA band — fully static server component
+- [x] Shared shell: sticky header with wordmark + 01/02/03 step indicator (marketing nav on `/`), footer with privacy line; indigo brand tokens (fixed the oklch-in-hsl() theme bug; body was silently Arial — now Geist)
+- [x] Store: zustand `persist` → sessionStorage (tab-scoped, client-only; undo/redo stacks excluded) so refreshes on /analysis / /editor keep the run; `RequireResult` guard redirects to /upload when no result after rehydration
+- [x] results-dashboard.tsx + export-buttons.tsx dissolved/deleted; editor page hosts OnePageToggle + lazy ResumeEditor + CoverLetterView
+- [x] VERIFY: build green with per-route sizes — `/` 96.9kB first-load (was 140kB), `/upload` 118kB, `/analysis` 146kB, `/editor` 131kB (editor chunk still lazy); lint + tsc clean
+- [x] VERIFY: all 4 routes HTTP 200 on mock dev server; landing renders hero copy + signature graphic; `/api/optimize` E2E unchanged (score 51, fitReport present); all 8 test scripts pass
+- [ ] Manual: full journey upload → analysis → editor → export in a real browser (desktop + narrow viewport); guard redirect on a fresh tab hitting /analysis
+
 ---
 
 ## Notes / blockers
