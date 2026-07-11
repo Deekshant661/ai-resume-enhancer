@@ -166,12 +166,133 @@ function mockCoverLetter(user: string) {
   };
 }
 
+function mockRecruiterReview(user: string) {
+  const jd = user.match(/JOB DESCRIPTION:\n---\n([\s\S]*?)\n---/)?.[1] ?? "";
+  const resumeJson =
+    user.match(/RESUME \(structured JSON\):\n([\s\S]*?)\n\nJOB/)?.[1] ?? "{}";
+  let resume: Resume | null = null;
+  try {
+    resume = JSON.parse(resumeJson) as Resume;
+  } catch {
+    resume = null;
+  }
+
+  // Reuse the same keyword-overlap heuristic the score mock uses, so the
+  // recruiter numbers move in the same direction as the ATS numbers.
+  const resumeTokens = new Set(tokenize(resumeJson));
+  const jdTokens = [...new Set(tokenize(jd))];
+  const matched = jdTokens.filter((t) => resumeTokens.has(t)).length;
+  const pct = jdTokens.length
+    ? Math.round((matched / jdTokens.length) * 100)
+    : 50;
+
+  const clamp = (n: number) => Math.min(95, Math.max(20, Math.round(n)));
+  const verdict =
+    pct >= 65 ? "strong" : pct >= 45 ? "good" : pct >= 25 ? "moderate" : "weak";
+  const projectCount = resume?.projects?.length ?? 0;
+  const roleTitle = jd.split("\n")[0]?.trim().slice(0, 60) || "this role";
+  const topSkill = resume?.skills?.[0] ?? "your core stack";
+
+  return {
+    verdict,
+    verdictRationale: `Based on keyword and skill overlap with ${roleTitle}, this resume reads as a ${verdict} match. (Mock review — set GROQ_API_KEY or GEMINI_API_KEY for a real recruiter read.)`,
+    firstImpression: `At a glance this looks like a ${topSkill}-focused candidate. The strongest signal is skill alignment; the summary and impact statements are where a recruiter's eye would linger. (mock)`,
+    recruiterNote: `I would treat this as a ${verdict} candidate for ${roleTitle}. The relevant skills are present, but several bullets could show sharper measurable impact before I'd confidently move it forward. (mock note)`,
+    scores: [
+      {
+        dimension: "Technical Match",
+        score: clamp(pct + 5),
+        explanation: `Roughly ${pct}% of the job's key terms appear in the resume. (mock)`,
+        improve: "Mirror the JD's exact technology names where you have real experience.",
+      },
+      {
+        dimension: "Experience Match",
+        score: clamp(pct),
+        explanation: "Experience direction is broadly aligned with the role. (mock)",
+        improve: "Lead each role with the responsibilities closest to this job.",
+      },
+      {
+        dimension: "Project Quality",
+        score: clamp(projectCount ? 60 + projectCount * 5 : 45),
+        explanation: `Detected ${projectCount} project(s). (mock)`,
+        improve: "Surface the most relevant project first and quantify its outcome.",
+      },
+      {
+        dimension: "Recruiter Confidence",
+        score: clamp(pct),
+        explanation: "Confidence tracks the overall match strength. (mock)",
+        improve: "Tighten the summary so the positioning is unmistakable.",
+      },
+      {
+        dimension: "Communication & Clarity",
+        score: 72,
+        explanation: "Structure is readable; wording could be crisper. (mock)",
+        improve: "Cut filler words and start bullets with strong action verbs.",
+      },
+      {
+        dimension: "Overall Resume Quality",
+        score: clamp((pct + 72) / 2),
+        explanation: "Holistic read blends match strength and presentation. (mock)",
+        improve: "Address the concerns in each section below.",
+      },
+    ],
+    sections: [
+      {
+        key: "technical" as const,
+        title: "Technical match",
+        summary: `The resume shows relevant tools, with about ${pct}% keyword overlap against the posting. (mock)`,
+        strengths: [`${topSkill} is clearly present`],
+        concerns: ["Some JD technologies may be missing or under-emphasized"],
+        recommendations: [
+          {
+            what: "Add the JD's named technologies you genuinely know to your skills line",
+            why: "Recruiters scan for exact tool names first",
+            jdSignal: roleTitle,
+          },
+        ],
+      },
+      {
+        key: "impact" as const,
+        title: "Impact & metrics",
+        summary: "Several bullets describe responsibilities without a measurable result. (mock)",
+        strengths: ["Clear ownership is evident"],
+        concerns: ["Weak/generic bullets dilute strong work"],
+        recommendations: [
+          {
+            what: "Rewrite the weakest bullets to include scale or outcome",
+            why: "Quantified impact reads as more senior and credible",
+            jdSignal: "",
+          },
+        ],
+      },
+      {
+        key: "story" as const,
+        title: "Resume story",
+        summary: `The resume positions the candidate reasonably for ${roleTitle}, though focus could be sharper. (mock)`,
+        strengths: ["A coherent through-line is present"],
+        concerns: ["Mixing unrelated domains can blur the target role"],
+        recommendations: [
+          {
+            what: "Reorder experience and projects to foreground role-relevant work",
+            why: "A focused narrative helps a recruiter place you quickly",
+            jdSignal: roleTitle,
+          },
+        ],
+      },
+    ],
+  };
+}
+
 export class MockLLMProvider implements LLMProvider {
   readonly name = "mock";
 
   async complete(opts: CompleteOptions): Promise<string> {
     if (opts.system.includes("resume parser"))
       return JSON.stringify(mockParseResume(opts.user));
+    // Check the recruiter review BEFORE the "ATS" branch — its prompt mentions
+    // ATS but must not be routed to the score mock.
+    if (opts.system.includes("senior hiring manager"))
+      return JSON.stringify(mockRecruiterReview(opts.user));
     if (opts.system.includes("ATS"))
       return JSON.stringify(mockScoreAndGaps(opts.user));
     if (opts.system.includes("elite resume writer"))

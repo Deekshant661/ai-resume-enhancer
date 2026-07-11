@@ -8,7 +8,7 @@ import { FileCheck2 } from "lucide-react";
 
 const STEPS = [
   { path: "/upload", num: "01", label: "Upload" },
-  { path: "/analysis", num: "02", label: "Analysis" },
+  { path: "/analysis", num: "02", label: "Recruiter Review" },
   { path: "/editor", num: "03", label: "Editor" },
 ] as const;
 

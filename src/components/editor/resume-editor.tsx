@@ -23,6 +23,7 @@ import {
 } from "@/components/editor/section-editors";
 import { moveItem, SortableList, SortableRow } from "@/components/editor/sortable";
 import { ResumePreview } from "@/components/editor/resume-preview";
+import { ScoreDelta } from "@/components/editor/score-delta";
 import { FitBadge } from "@/components/fit-panel";
 import { BASELINE_STYLE, fitToOnePage, type FitStyle } from "@/lib/layout/fit";
 import { DEFAULT_SECTION_ORDER, type SectionKey } from "@/lib/layout/sections";
@@ -131,6 +132,8 @@ function seedSection(draft: Resume, key: SectionKey): void {
 export function ResumeEditor() {
   const {
     editedResume,
+    resume,
+    jdText,
     result,
     sectionOrder,
     editorFit,
@@ -285,6 +288,9 @@ export function ResumeEditor() {
       {/* Toolbar */}
       <div className="flex flex-wrap items-center gap-2 rounded-md border bg-muted/30 p-2">
         {editorFit && <FitBadge report={editorFit} />}
+        {resume && (
+          <ScoreDelta original={resume} edited={editedResume} jd={jdText} />
+        )}
         <div className="flex overflow-hidden rounded-md border">
           {(["preview", "form"] as const).map((v) => (
             <button

@@ -2,7 +2,12 @@ import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
 import { applyOptimizations } from "@/lib/apply";
 import { DEFAULT_SECTION_ORDER, type SectionKey } from "@/lib/layout/sections";
-import type { FitReport, OptimizationResult, Resume } from "@/lib/schema";
+import type {
+  FitReport,
+  OptimizationResult,
+  RecruiterReview,
+  Resume,
+} from "@/lib/schema";
 
 export type AppPhase = "input" | "optimizing" | "results";
 
@@ -24,6 +29,10 @@ interface AppState {
   error: string | null;
   forceOnePage: boolean;
 
+  // Flagship AI Recruiter Review — generated on demand when the review page
+  // opens (a separate LLM call), then cached here for the rest of the run.
+  recruiterReview: RecruiterReview | null;
+
   // Phase 11 editor state. `editedResume` is the working copy; `aiResume` is
   // the AI-optimized snapshot taken when the editor was opened (for reset +
   // side-by-side comparison).
@@ -39,6 +48,7 @@ interface AppState {
   setForceOnePage: (on: boolean) => void;
   startOptimizing: () => void;
   setResults: (resume: Resume, result: OptimizationResult) => void;
+  setRecruiterReview: (review: RecruiterReview | null) => void;
   failOptimizing: (error: string) => void;
   toggleChange: (index: number) => void;
   reset: () => void;
@@ -75,6 +85,7 @@ export const useAppStore = create<AppState>()(
   acceptedChanges: [],
   error: null,
   forceOnePage: true,
+  recruiterReview: null,
 
   editedResume: null,
   aiResume: null,
@@ -94,6 +105,7 @@ export const useAppStore = create<AppState>()(
       resume,
       result,
       acceptedChanges: result.changes.map((_, i) => i),
+      recruiterReview: null, // regenerated for each new run
       editedResume: null,
       aiResume: null,
       sectionOrder: [...DEFAULT_SECTION_ORDER],
@@ -101,6 +113,7 @@ export const useAppStore = create<AppState>()(
       past: [],
       future: [],
     }),
+  setRecruiterReview: (review) => set({ recruiterReview: review }),
   failOptimizing: (error) => set({ phase: "input", error }),
   toggleChange: (index) =>
     set((s) => ({
@@ -115,6 +128,7 @@ export const useAppStore = create<AppState>()(
       result: null,
       acceptedChanges: [],
       error: null,
+      recruiterReview: null,
       editedResume: null,
       aiResume: null,
       sectionOrder: [...DEFAULT_SECTION_ORDER],
@@ -205,7 +219,7 @@ export const useAppStore = create<AppState>()(
     }),
     {
       name: "resume-copilot",
-      version: 1,
+      version: 2,
       storage: createJSONStorage(() =>
         typeof window !== "undefined" ? window.sessionStorage : noopStorage,
       ),
@@ -218,6 +232,7 @@ export const useAppStore = create<AppState>()(
         result: s.result,
         acceptedChanges: s.acceptedChanges,
         forceOnePage: s.forceOnePage,
+        recruiterReview: s.recruiterReview,
         editedResume: s.editedResume,
         aiResume: s.aiResume,
         sectionOrder: s.sectionOrder,

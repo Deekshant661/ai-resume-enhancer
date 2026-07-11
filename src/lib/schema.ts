@@ -164,6 +164,71 @@ export const CoverLetterResultSchema = z.object({
 });
 
 /* ------------------------------------------------------------------ */
+/* AI Recruiter Review (flagship: a recruiter's read of the resume)    */
+/* ------------------------------------------------------------------ */
+
+/** One scored dimension in the multi-dimensional recruiter panel. */
+export const RecruiterScoreSchema = z.object({
+  /** Display name, e.g. "Technical Match", "Recruiter Confidence". */
+  dimension: z.string(),
+  score: z.number().min(0).max(100),
+  /** Why this score — one or two concise sentences. */
+  explanation: z.string().default(""),
+  /** One concrete, actionable way to raise it. */
+  improve: z.string().default(""),
+  /**
+   * Source of the number: "deterministic" dims come from our keyword/coverage
+   * math (stable, explainable); "recruiter" dims are the LLM's judgment.
+   */
+  basis: z.enum(["deterministic", "recruiter"]).default("recruiter"),
+});
+
+/** One explained recommendation — every suggestion must justify itself. */
+export const RecruiterRecommendationSchema = z.object({
+  what: z.string(),
+  why: z.string().default(""),
+  /** Which part of the JD motivated it (transparency requirement). */
+  jdSignal: z.string().default(""),
+});
+
+/** A recruiter's review of one area of the resume. */
+export const RecruiterSectionSchema = z.object({
+  key: z.enum([
+    "technical",
+    "experience",
+    "projects",
+    "story",
+    "impact",
+    "ats",
+  ]),
+  title: z.string(),
+  summary: z.string().default(""),
+  strengths: z.array(z.string()).default([]),
+  concerns: z.array(z.string()).default([]),
+  recommendations: z.array(RecruiterRecommendationSchema).default([]),
+});
+
+export const RecruiterVerdict = z.enum(["strong", "good", "moderate", "weak"]);
+
+/**
+ * The full recruiter review. The LLM returns its judgment dimensions,
+ * narratives, sections, and verdict; the API route prepends deterministic
+ * score dimensions (keyword/skills/impact/ATS) so those numbers stay stable
+ * and explainable rather than drifting run-to-run.
+ */
+export const RecruiterReviewSchema = z.object({
+  verdict: RecruiterVerdict,
+  /** One-paragraph justification for the verdict tier. */
+  verdictRationale: z.string().default(""),
+  /** What a recruiter notices in the first 10–15 seconds. */
+  firstImpression: z.string().default(""),
+  scores: z.array(RecruiterScoreSchema).default([]),
+  sections: z.array(RecruiterSectionSchema).default([]),
+  /** Long-form "would I shortlist you, and why" narrative. */
+  recruiterNote: z.string().default(""),
+});
+
+/* ------------------------------------------------------------------ */
 /* Inferred types                                                      */
 /* ------------------------------------------------------------------ */
 
@@ -185,3 +250,10 @@ export type OptimizationResult = z.infer<typeof OptimizationResultSchema>;
 export type ScoreAndGaps = z.infer<typeof ScoreAndGapsSchema>;
 export type RewriteResult = z.infer<typeof RewriteResultSchema>;
 export type CoverLetterResult = z.infer<typeof CoverLetterResultSchema>;
+export type RecruiterScore = z.infer<typeof RecruiterScoreSchema>;
+export type RecruiterRecommendation = z.infer<
+  typeof RecruiterRecommendationSchema
+>;
+export type RecruiterSection = z.infer<typeof RecruiterSectionSchema>;
+export type RecruiterReview = z.infer<typeof RecruiterReviewSchema>;
+export type RecruiterVerdictValue = z.infer<typeof RecruiterVerdict>;

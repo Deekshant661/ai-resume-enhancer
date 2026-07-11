@@ -4,11 +4,11 @@ import {
   ArrowRight,
   FileDown,
   Gauge,
-  ListChecks,
   PencilRuler,
   Ruler,
   ShieldCheck,
   Sparkles,
+  UserCheck,
 } from "lucide-react";
 
 /* ------------------------------------------------------------------ */
@@ -104,6 +104,12 @@ function MeasuredResume() {
       <div className="absolute -right-2 bottom-16 hidden rotate-2 rounded-md border border-slate-700 bg-slate-900/90 px-2.5 py-1.5 font-mono text-[10px] text-sky-300 shadow-xl backdrop-blur sm:block">
         body 11pt → 10.5pt
       </div>
+
+      {/* recruiter verdict pill */}
+      <div className="absolute -left-3 top-14 flex rotate-[-3deg] items-center gap-1.5 rounded-full border border-emerald-300 bg-white px-3 py-1.5 text-[11px] font-semibold text-emerald-700 shadow-xl sm:-left-6">
+        <UserCheck className="h-3.5 w-3.5" />
+        Recruiter: Strong match
+      </div>
     </div>
   );
 }
@@ -114,14 +120,14 @@ function MeasuredResume() {
 
 const FEATURES = [
   {
-    icon: Gauge,
-    title: "ATS match score",
-    body: "A 0–100 score blending a deterministic keyword model with a recruiter-style AI review — plus sub-scores you can act on.",
+    icon: UserCheck,
+    title: "AI Recruiter Review",
+    body: "A hiring manager's read of your resume for this job: a verdict, a first impression, a section-by-section critique, and scores across ~10 dimensions — every recommendation explained.",
   },
   {
-    icon: ListChecks,
-    title: "Skill-gap analysis",
-    body: "See exactly which skills, keywords, and certifications the job asks for that your resume doesn't show yet.",
+    icon: Gauge,
+    title: "ATS match score",
+    body: "A 0–100 score blending a deterministic keyword model with a recruiter-style AI review — plus the skill and keyword gaps you can act on.",
   },
   {
     icon: Sparkles,
@@ -153,8 +159,8 @@ const STEPS = [
   },
   {
     num: "02",
-    title: "Review the analysis",
-    body: "Get your match score, the gaps that matter, and honest rewrites — accept or reject each one.",
+    title: "Get your recruiter review",
+    body: "A hiring manager's verdict, dimension-by-dimension scores, and a section-by-section critique — plus your ATS score and honest rewrites.",
   },
   {
     num: "03",
@@ -182,13 +188,14 @@ export default function LandingPage() {
               Free · No signup · Never stored
             </p>
             <h1 className="text-balance text-4xl font-semibold leading-[1.08] tracking-tight sm:text-5xl lg:text-[3.4rem]">
-              Make your resume fit the job — and the page.
+              Would a recruiter shortlist you? Find out before you apply.
             </h1>
             <p className="mt-5 max-w-xl text-pretty text-base leading-relaxed text-slate-300 sm:text-lg">
-              Paste a job description and get an ATS match score, honest
-              section rewrites with the reasoning shown, and a live editor that
-              guarantees a clean one-page PDF or DOCX — without ever inventing
-              your experience.
+              Paste a job description and get an <span className="text-white">AI Recruiter Review</span> —
+              a hiring manager&apos;s honest verdict, scored across every
+              dimension, with the strengths, concerns, and fixes spelled out.
+              Then an ATS score, transparent rewrites, and a guaranteed
+              one-page export — never inventing your experience.
             </p>
             <div className="mt-8 flex flex-wrap items-center gap-3">
               <Button asChild size="lg" className="h-12 px-7 text-base">

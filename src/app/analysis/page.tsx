@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { AnalysisClient } from "./analysis-client";
 
 export const metadata: Metadata = {
-  title: "Your analysis",
+  title: "Recruiter Review",
 };
 
 export default function AnalysisPage() {

@@ -135,6 +135,19 @@ Tick items as they pass their verification step. Commit after each passing phase
 - [x] PROD FIX: PDF upload 500'd on Vercel ("Unexpected token '<'" client-side = HTML error page). Two serverless-only pdfjs issues: (1) `DOMMatrix is not defined` — added `src/lib/parse/pdf-polyfill.ts` (dependency-free DOMMatrix/Path2D/ImageData stubs) imported before pdfjs; (2) `Cannot find module pdf.worker.mjs` — added `experimental.outputFileTracingIncludes` for `/api/parse` so the worker file is bundled into the function. VERIFY: live POST `/api/parse` with a real PDF → HTTP 200 `{"rawText":"…"}`; tsc/lint/build green; all 6 core test scripts pass.
 - Deploy note: Vercel Hobby BLOCKED git-linked deploys because the commit author email (`deekshant.tilwani@vezras.com`) isn't on the Vercel account (which is `deekshant661@gmail.com`). Fixed repo-local `git config user.email` → gmail so future pushes auto-deploy; interim deploys done via git-free `vercel deploy --prod` from a copy without `.git`.
 
+## Phase 13 — AI Recruiter Review (flagship feature)
+The new main experience: a hiring manager's read of the resume for the target job, not just an ATS score. Decisions (user): flagship main results experience; generated on-demand; before→after re-score included.
+- [x] Schema: `RecruiterReviewSchema` (verdict + verdictRationale + firstImpression + recruiterNote + `scores[]` + `sections[]`) with `RecruiterScoreSchema` (dimension/score/explanation/improve/basis) and `RecruiterSectionSchema` (strengths/concerns/explained recommendations). Lives as its own store field, not inside OptimizationResult.
+- [x] Prompt: `src/lib/llm/prompts/recruiter-review.ts` — leads with "senior hiring manager" (unique keyword so the mock dispatcher routes it before the `"ATS"` branch); factual-integrity rules; scores only the 6 judgment dims (deterministic dims injected server-side).
+- [x] `llmRecruiterReview()` wrapper + `mockRecruiterReview()` deterministic mock (dispatch checked before `"ATS"`).
+- [x] `POST /api/recruiter-review`: rate-limited, zod-validated `{ resume, jobDescription, gaps }`; recomputes `deterministicScore` (no LLM) and PREPENDS 4 stable dims (ATS/keyword/skill/impact) to the 6 LLM judgment dims → 10-dimension panel. Exactly ONE extra LLM call, reuses parsed resume + JD (no re-parse). Optimize chain unchanged (no added timeout risk).
+- [x] Store: `recruiterReview` field + `setRecruiterReview`; cleared on new run/reset; persisted; persist `version` 1→2.
+- [x] UI: `/analysis` rebuilt as the flagship Recruiter Review — on-demand fetch w/ loading + retry state, verdict badge (4-tier), first-impression/recruiter-note hero, multi-dimension score panel (objective vs judgment split), section-by-section cards; ATS score/gaps + rewrites folded in as supporting sections below. New components under `src/components/recruiter/`. Step indicator relabeled "Recruiter Review".
+- [x] Before→after re-score: `src/components/editor/score-delta.tsx` in the editor toolbar — deterministic original-vs-edited match score, live, no LLM call.
+- [x] Landing reframed around the Recruiter Review (hero headline "Would a recruiter shortlist you?", verdict pill on the signature graphic, flagship feature card, how-it-works step 02).
+- [x] VERIFY: tsc + lint + build green (`/analysis` 167kB first-load, `/api/recruiter-review` present); all 9 test scripts pass incl. new `scripts/test-recruiter.ts` (mock dispatch not misrouted, schema valid, deterministic-dim composition, live route); live mock `POST /api/recruiter-review` → verdict + 10 dims + sections.
+- [ ] Manual: real-key browser pass of the recruiter review with a genuine resume + JD.
+
 ---
 
 ## Notes / blockers
