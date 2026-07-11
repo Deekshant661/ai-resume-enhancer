@@ -1,4 +1,7 @@
 // Server-side PDF text extraction with pdfjs-dist (legacy build, no worker).
+// The polyfill import MUST come first: it defines the browser globals the
+// legacy build references (DOMMatrix/Path2D/ImageData) before pdfjs evaluates.
+import "./pdf-polyfill";
 import { getDocument } from "pdfjs-dist/legacy/build/pdf.mjs";
 
 export async function extractPdfText(buffer: Buffer): Promise<string> {

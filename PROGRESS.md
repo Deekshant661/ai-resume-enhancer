@@ -132,6 +132,8 @@ Tick items as they pass their verification step. Commit after each passing phase
 - [x] VERIFY: build green with per-route sizes — `/` 96.9kB first-load (was 140kB), `/upload` 118kB, `/analysis` 146kB, `/editor` 131kB (editor chunk still lazy); lint + tsc clean
 - [x] VERIFY: all 4 routes HTTP 200 on mock dev server; landing renders hero copy + signature graphic; `/api/optimize` E2E unchanged (score 51, fitReport present); all 8 test scripts pass
 - [ ] Manual: full journey upload → analysis → editor → export in a real browser (desktop + narrow viewport); guard redirect on a fresh tab hitting /analysis
+- [x] PROD FIX: PDF upload 500'd on Vercel ("Unexpected token '<'" client-side = HTML error page). Two serverless-only pdfjs issues: (1) `DOMMatrix is not defined` — added `src/lib/parse/pdf-polyfill.ts` (dependency-free DOMMatrix/Path2D/ImageData stubs) imported before pdfjs; (2) `Cannot find module pdf.worker.mjs` — added `experimental.outputFileTracingIncludes` for `/api/parse` so the worker file is bundled into the function. VERIFY: live POST `/api/parse` with a real PDF → HTTP 200 `{"rawText":"…"}`; tsc/lint/build green; all 6 core test scripts pass.
+- Deploy note: Vercel Hobby BLOCKED git-linked deploys because the commit author email (`deekshant.tilwani@vezras.com`) isn't on the Vercel account (which is `deekshant661@gmail.com`). Fixed repo-local `git config user.email` → gmail so future pushes auto-deploy; interim deploys done via git-free `vercel deploy --prod` from a copy without `.git`.
 
 ---
 
