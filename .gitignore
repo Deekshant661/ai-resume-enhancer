@@ -44,3 +44,5 @@ next-env.d.ts
 # personal working notes (not part of this project)
 Prompts.md
 .env*
+public/pdf.worker.min.mjs
+.playwright-cli/
