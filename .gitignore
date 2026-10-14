@@ -46,3 +46,10 @@ Prompts.md
 .env*
 public/pdf.worker.min.mjs
 .playwright-cli/
+
+# internal planning docs (not for the repo)
+PRODUCT.md
+DESIGN.md
+PLAN-v2.md
+AGENTS.md
+.impeccable/
