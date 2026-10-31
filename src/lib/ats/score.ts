@@ -56,7 +56,7 @@ export function jdTerms(jdText: string): Map<string, number> {
   return weights;
 }
 
-function resumeFullText(resume: Resume, rawText?: string): string {
+export function resumeFullText(resume: Resume, rawText?: string): string {
   const parts: string[] = [rawText ?? ""];
   parts.push(resume.summary, resume.skills.join(" "));
   for (const e of resume.experience)
