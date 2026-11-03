@@ -21,7 +21,7 @@ export function SubScoreBars({ subScores }: { subScores: SubScores }) {
               {subScores[key]}%
             </span>
           </div>
-          <Progress value={subScores[key]} className="h-2" />
+          <Progress value={subScores[key]} aria-label={label} className="h-2" />
           <p className="mt-0.5 text-xs text-muted-foreground">{hint}</p>
         </div>
       ))}

@@ -5,17 +5,11 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
 import { DiffView } from "@/components/diff-view";
 import { EstimatesPanel } from "@/components/estimates-panel";
 import { FitAdjustmentsPanel, FitBadge } from "@/components/fit-panel";
 import { GapsPanel } from "@/components/gaps-panel";
+import { PlatformScores } from "@/components/platform-scores";
 import { ReorderPanel } from "@/components/reorder-panel";
 import { ScoreRing } from "@/components/score-ring";
 import { SubScoreBars } from "@/components/sub-scores";
@@ -25,47 +19,37 @@ import { VerdictBadge } from "@/components/recruiter/verdict-badge";
 import { RequireResult } from "@/components/site/require-result";
 import { useAppStore } from "@/store/app-store";
 import { RecruiterReviewSchema } from "@/lib/schema";
-import {
-  ArrowRight,
-  Loader2,
-  Quote,
-  RefreshCw,
-  RotateCcw,
-  Sparkles,
-} from "lucide-react";
+import { RefreshCw, RotateCcw } from "lucide-react";
 
 function ReviewLoading() {
   return (
-    <Card className="border-primary/20 bg-accent/30 shadow-sm">
-      <CardContent className="flex flex-col items-center gap-3 py-16 text-center">
-        <Loader2 className="h-8 w-8 animate-spin text-primary" />
-        <p className="text-lg font-medium">Your recruiter is reviewing…</p>
-        <p className="max-w-sm text-sm text-muted-foreground">
-          Reading your resume against the job the way a hiring manager would —
-          strengths, concerns, and a verdict. This takes a few seconds.
-        </p>
-      </CardContent>
-    </Card>
+    <section className="border-y border-foreground/80 py-10" role="status">
+      <p className="text-lg font-semibold">Your recruiter is reviewing&hellip;</p>
+      <p className="mt-1 max-w-md text-sm text-muted-foreground">
+        Reading your resume against the job the way a hiring manager would:
+        strengths, concerns and a verdict. This takes a few seconds.
+      </p>
+    </section>
   );
 }
 
 function AnalysisContent() {
   const router = useRouter();
-  const { result, resume, jdText, recruiterReview, setRecruiterReview, reset } =
+  const { result, resume, jdText, runToken, recruiterReview, setRecruiterReview, reset } =
     useAppStore();
-  const [loading, setLoading] = useState(false);
   const [failed, setFailed] = useState(false);
   const inFlight = useRef(false);
 
   const generate = useCallback(async () => {
     if (inFlight.current || !resume || !jdText || !result) return;
     inFlight.current = true;
-    setLoading(true);
-    setFailed(false);
     try {
       const res = await fetch("/api/recruiter-review", {
         method: "POST",
-        headers: { "content-type": "application/json" },
+        headers: {
+          "content-type": "application/json",
+          ...(runToken ? { "x-run-token": runToken } : {}),
+        },
         body: JSON.stringify({
           resume,
           jobDescription: jdText,
@@ -81,12 +65,16 @@ function AnalysisContent() {
         err instanceof Error ? err.message : "Couldn't generate the review.",
       );
     } finally {
-      setLoading(false);
       inFlight.current = false;
     }
-  }, [resume, jdText, result, setRecruiterReview]);
+  }, [resume, jdText, result, runToken, setRecruiterReview]);
+
+  // Derived, not stored: loading until a review arrives or a failure is shown.
+  const loading = !!(resume && jdText && result) && !recruiterReview && !failed;
 
   useEffect(() => {
+    // Syncs with the network on mount/retry; state is only set after the await.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     if (!recruiterReview && !failed) void generate();
   }, [recruiterReview, failed, generate]);
 
@@ -99,13 +87,10 @@ function AnalysisContent() {
 
   return (
     <main className="mx-auto w-full max-w-6xl px-4 py-10 sm:px-6 lg:py-14">
-      <header className="mb-8 flex flex-wrap items-end justify-between gap-4">
+      <header className="mb-10 flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="font-mono text-xs uppercase tracking-wider text-primary">
-            Step 02 — Recruiter Review
-          </p>
-          <div className="mt-2 flex flex-wrap items-center gap-3">
-            <h1 className="text-3xl font-semibold tracking-tight">
+          <div className="flex flex-wrap items-center gap-3">
+            <h1 className="text-3xl font-semibold sm:text-4xl">
               A recruiter&apos;s read of your resume
             </h1>
             {recruiterReview && (
@@ -113,9 +98,8 @@ function AnalysisContent() {
             )}
           </div>
           <p className="mt-2 max-w-2xl text-muted-foreground">
-            Not just a keyword score — an experienced hiring manager&apos;s honest
-            take on whether you&apos;d get shortlisted for this job, and exactly
-            what to fix.
+            An experienced hiring manager&apos;s honest take on whether you&apos;d
+            get shortlisted for this job, and exactly what to fix.
           </p>
         </div>
         <div className="flex items-center gap-2">
@@ -124,88 +108,60 @@ function AnalysisContent() {
             Start over
           </Button>
           <Button asChild>
-            <Link href="/editor">
-              Edit &amp; export
-              <ArrowRight className="ml-2 h-4 w-4" />
-            </Link>
+            <Link href="/editor">Edit &amp; export</Link>
           </Button>
         </div>
       </header>
 
-      <div className="space-y-6">
-        {/* --- The recruiter review (flagship) --- */}
+      <div className="space-y-12">
         {loading && <ReviewLoading />}
 
         {failed && !recruiterReview && (
-          <Card className="border-amber-300 bg-amber-50/50 dark:border-amber-800 dark:bg-amber-950/30">
-            <CardContent className="flex flex-col items-center gap-3 py-12 text-center">
-              <p className="font-medium">
-                The recruiter review didn&apos;t come through.
-              </p>
-              <p className="max-w-md text-sm text-muted-foreground">
-                Your ATS analysis below is still available. You can retry the
-                recruiter review — free-tier limits reset within a minute.
-              </p>
-              <Button onClick={generate}>
-                <RefreshCw className="mr-2 h-4 w-4" /> Retry review
-              </Button>
-            </CardContent>
-          </Card>
+          <section className="border-y border-foreground/80 py-6">
+            <p className="font-semibold">
+              The recruiter review didn&apos;t come through.
+            </p>
+            <p className="mt-1 max-w-md text-sm text-muted-foreground">
+              Your ATS analysis below is still available. You can retry the
+              recruiter review; free-tier limits reset within a minute.
+            </p>
+            <Button className="mt-3" onClick={() => setFailed(false)}>
+              <RefreshCw className="mr-2 h-4 w-4" /> Retry review
+            </Button>
+          </section>
         )}
 
         {recruiterReview && (
           <>
-            {/* Verdict + first impression + note */}
-            <Card className="border-primary/20 bg-accent/30 shadow-sm">
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                  <Sparkles className="h-5 w-5 text-primary" />
-                  First impression
-                </CardTitle>
-                <CardDescription>
-                  What a recruiter notices in the first 10–15 seconds
-                </CardDescription>
-              </CardHeader>
-              <CardContent className="space-y-4">
-                <p className="text-sm leading-relaxed">
-                  {recruiterReview.firstImpression}
-                </p>
+            <section className="grid gap-4 lg:grid-cols-12 lg:gap-10">
+              <h2 className="text-2xl font-semibold lg:col-span-4">
+                First impression
+              </h2>
+              <div className="max-w-2xl space-y-4 lg:col-span-8">
+                <p className="leading-relaxed">{recruiterReview.firstImpression}</p>
                 {recruiterReview.recruiterNote && (
-                  <div className="rounded-lg border-l-2 border-primary bg-background/60 p-4">
-                    <Quote className="mb-1 h-4 w-4 text-primary" />
-                    <p className="text-sm italic leading-relaxed">
-                      {recruiterReview.recruiterNote}
-                    </p>
-                  </div>
+                  <blockquote className="border-y border-border py-3 italic leading-relaxed">
+                    &ldquo;{recruiterReview.recruiterNote}&rdquo;
+                  </blockquote>
                 )}
                 {recruiterReview.verdictRationale && (
                   <p className="text-sm leading-relaxed text-muted-foreground">
                     {recruiterReview.verdictRationale}
                   </p>
                 )}
-              </CardContent>
-            </Card>
+              </div>
+            </section>
 
-            {/* Multi-dimensional scores */}
-            <Card className="shadow-sm">
-              <CardHeader>
-                <CardTitle>How you score across the board</CardTitle>
-                <CardDescription>
-                  Objective ATS/keyword math alongside recruiter judgment — hover
-                  the 💡 for how to raise each one
-                </CardDescription>
-              </CardHeader>
-              <CardContent>
-                <RecruiterScores scores={recruiterReview.scores} />
-              </CardContent>
-            </Card>
+            <section>
+              <h2 className="mb-4 text-2xl font-semibold">Scores</h2>
+              <RecruiterScores scores={recruiterReview.scores} />
+            </section>
 
-            {/* Per-area review */}
-            <section className="space-y-4">
-              <h2 className="text-xl font-semibold tracking-tight">
+            <section>
+              <h2 className="mb-2 text-2xl font-semibold">
                 Section-by-section review
               </h2>
-              <div className="grid gap-4">
+              <div className="border-b border-border">
                 {recruiterReview.sections.map((s) => (
                   <ReviewSectionCard key={s.key} section={s} />
                 ))}
@@ -214,116 +170,94 @@ function AnalysisContent() {
           </>
         )}
 
-        {/* --- ATS details (folded in as a supporting section) --- */}
-        <section className="space-y-4 border-t pt-8">
-          <div>
-            <div className="flex flex-wrap items-center gap-3">
-              <h2 className="text-xl font-semibold tracking-tight">
-                ATS &amp; keyword details
-              </h2>
-              {result.fitReport && <FitBadge report={result.fitReport} />}
-            </div>
-            <p className="mt-1 text-sm text-muted-foreground">
-              The raw match numbers behind the review — {result.gaps.length} gap
-              {result.gaps.length === 1 ? "" : "s"} found.
-            </p>
+        <section>
+          <div className="flex flex-wrap items-center gap-3">
+            <h2 className="text-2xl font-semibold">ATS and keyword details</h2>
+            {result.fitReport && <FitBadge report={result.fitReport} />}
           </div>
-          <div className="grid gap-6 lg:grid-cols-3">
-            <Card className="shadow-sm">
-              <CardHeader>
-                <CardTitle>ATS Match Score</CardTitle>
-                <CardDescription>Keyword + semantic blend</CardDescription>
-              </CardHeader>
-              <CardContent className="flex justify-center pb-8">
-                <ScoreRing score={result.overallScore} />
-              </CardContent>
-            </Card>
-            <Card className="shadow-sm">
-              <CardHeader>
-                <CardTitle>Sub-scores</CardTitle>
-                <CardDescription>Where the score comes from</CardDescription>
-              </CardHeader>
-              <CardContent>
-                <SubScoreBars subScores={result.subScores} />
-              </CardContent>
-            </Card>
-            <Card className="shadow-sm">
-              <CardHeader>
-                <CardTitle>Skill gaps</CardTitle>
-                <CardDescription>
-                  What the job asks for that your resume doesn&apos;t show
-                </CardDescription>
-              </CardHeader>
-              <CardContent>
-                <GapsPanel gaps={result.gaps} />
-              </CardContent>
-            </Card>
+          <p className="mt-1 text-sm text-muted-foreground">
+            The raw match numbers behind the review: {result.gaps.length} gap
+            {result.gaps.length === 1 ? "" : "s"} found.
+          </p>
+          <div className="mt-6 grid gap-8 border-t border-foreground/80 pt-6 lg:grid-cols-3">
+            <div>
+              <h3 className="mb-3 font-semibold">ATS match score</h3>
+              <ScoreRing score={result.overallScore} />
+              <p className="mt-2 text-xs text-muted-foreground">
+                Keyword model blended with the AI&apos;s semantic read.
+              </p>
+            </div>
+            <div>
+              <h3 className="mb-3 font-semibold">Where the score comes from</h3>
+              <SubScoreBars subScores={result.subScores} />
+            </div>
+            <div>
+              <h3 className="mb-3 font-semibold">Skill gaps</h3>
+              <GapsPanel gaps={result.gaps} />
+            </div>
           </div>
         </section>
 
-        {/* --- Optimization suggestions (rewrites/estimates/reorder) --- */}
-        <section className="space-y-4 border-t pt-8">
+        {resume && (
+          <section>
+            <h2 className="text-2xl font-semibold">How each ATS would score you</h2>
+            <p className="mb-4 mt-1 max-w-2xl text-sm text-muted-foreground">
+              Platforms differ: Taleo matches keywords literally, iCIMS is
+              synonym-aware, Greenhouse and Lever are lenient. One number hides
+              that. Select a platform for its breakdown.
+            </p>
+            <PlatformScores resume={resume} jd={jdText} />
+          </section>
+        )}
+
+        <section className="space-y-5">
           <div>
-            <h2 className="text-xl font-semibold tracking-tight">
+            <h2 className="text-2xl font-semibold">
               Optimization suggestions ({result.changes.length})
             </h2>
             <p className="mt-1 text-sm text-muted-foreground">
-              Transparent rewrites you can accept or exclude — apply and fine-tune
-              them in the editor.
+              Rewrites you can accept or exclude. Apply and fine-tune them in
+              the editor.
             </p>
           </div>
           <EstimatesPanel />
           {result.tailoredSummary && (
-            <Card className="border-primary/25 bg-accent/40 shadow-sm">
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                  <Sparkles className="h-4 w-4" /> Tailored professional summary
-                </CardTitle>
-                <CardDescription>
-                  Written for this specific application — included in exports
-                </CardDescription>
-              </CardHeader>
-              <CardContent>
-                <p className="text-sm leading-relaxed">
-                  {result.tailoredSummary}
+            <div className="grid gap-2 lg:grid-cols-12 lg:gap-10">
+              <h3 className="font-semibold lg:col-span-4">
+                Tailored professional summary
+              </h3>
+              <div className="max-w-2xl lg:col-span-8">
+                <p className="leading-relaxed">{result.tailoredSummary}</p>
+                <p className="mt-1 text-xs text-muted-foreground">
+                  Written for this application and included in exports.
                 </p>
-              </CardContent>
-            </Card>
+              </div>
+            </div>
           )}
           {result.fitReport && <FitAdjustmentsPanel report={result.fitReport} />}
           <DiffView changes={result.changes} />
           {result.reorderSuggestions.length > 0 && (
-            <Card className="shadow-sm">
-              <CardHeader>
-                <CardTitle>Reorder suggestions</CardTitle>
-                <CardDescription>
-                  Put your most relevant experience where recruiters look first
-                  — apply by dragging in the editor
-                </CardDescription>
-              </CardHeader>
-              <CardContent>
-                <ReorderPanel suggestions={result.reorderSuggestions} />
-              </CardContent>
-            </Card>
+            <div>
+              <h3 className="font-semibold">Reorder suggestions</h3>
+              <p className="mb-2 text-sm text-muted-foreground">
+                Put your most relevant experience where recruiters look first.
+                Apply them in the editor.
+              </p>
+              <ReorderPanel suggestions={result.reorderSuggestions} />
+            </div>
           )}
         </section>
 
-        {/* Bottom CTA */}
-        <div className="flex flex-col items-center gap-2 rounded-xl border bg-slate-50 px-6 py-8 text-center dark:bg-slate-900/40">
-          <h2 className="text-xl font-semibold tracking-tight">
-            Ready to polish and export?
-          </h2>
+        <section className="flex flex-col items-start gap-3 border-t border-foreground/80 pt-8">
+          <h2 className="text-2xl font-semibold">Ready to polish and export?</h2>
           <p className="max-w-lg text-sm text-muted-foreground">
-            The editor shows your optimized resume exactly as it will export —
-            edit anything in place, check the one-page fit, and download.
+            The editor shows your optimized resume exactly as it will export.
+            Edit anything in place, check the one-page fit, and download.
           </p>
-          <Button asChild size="lg" className="mt-3">
-            <Link href="/editor">
-              Continue to editor
-              <ArrowRight className="ml-2 h-4 w-4" />
-            </Link>
+          <Button asChild size="lg">
+            <Link href="/editor">Continue to editor</Link>
           </Button>
-        </div>
+        </section>
       </div>
     </main>
   );

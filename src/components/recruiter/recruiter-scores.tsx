@@ -1,61 +1,41 @@
 "use client";
 
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipProvider,
-  TooltipTrigger,
-} from "@/components/ui/tooltip";
 import type { RecruiterScore } from "@/lib/schema";
-import { Cpu, Gauge, Lightbulb } from "lucide-react";
 
-function tierColor(score: number): string {
-  if (score >= 75) return "text-emerald-600 dark:text-emerald-400";
-  if (score >= 50) return "text-amber-600 dark:text-amber-400";
-  return "text-rose-600 dark:text-rose-400";
-}
-
-function barColor(score: number): string {
-  if (score >= 75) return "bg-emerald-500";
-  if (score >= 50) return "bg-amber-500";
-  return "bg-rose-500";
+function tierText(score: number): string {
+  if (score >= 75) return "text-good";
+  if (score >= 50) return "text-warn";
+  return "text-bad";
 }
 
 function ScoreRow({ s }: { s: RecruiterScore }) {
   return (
-    <div>
-      <div className="mb-1 flex items-baseline justify-between gap-2">
-        <span className="flex items-center gap-1.5 text-sm font-medium">
-          {s.dimension}
-          {s.improve && (
-            <TooltipProvider>
-              <Tooltip>
-                <TooltipTrigger asChild>
-                  <Lightbulb className="h-3.5 w-3.5 cursor-help text-muted-foreground" />
-                </TooltipTrigger>
-                <TooltipContent className="max-w-xs">
-                  <p className="text-xs">
-                    <span className="font-medium">To improve:</span> {s.improve}
-                  </p>
-                </TooltipContent>
-              </Tooltip>
-            </TooltipProvider>
-          )}
-        </span>
-        <span className={`text-sm font-semibold tabular-nums ${tierColor(s.score)}`}>
+    <li className="border-b border-border py-3 last:border-b-0">
+      <div className="flex items-baseline justify-between gap-3">
+        <span className="text-sm font-medium">{s.dimension}</span>
+        <span className={`num text-sm font-semibold ${tierText(s.score)}`}>
           {s.score}
         </span>
       </div>
-      <div className="h-2 w-full overflow-hidden rounded-full bg-muted">
-        <div
-          className={`h-full rounded-full transition-all ${barColor(s.score)}`}
-          style={{ width: `${s.score}%` }}
-        />
+      <div
+        role="progressbar"
+        aria-label={s.dimension}
+        aria-valuemin={0}
+        aria-valuemax={100}
+        aria-valuenow={s.score}
+        className="mt-1.5 h-1 w-full bg-muted"
+      >
+        <div className="h-full bg-foreground" style={{ width: `${s.score}%` }} />
       </div>
       {s.explanation && (
-        <p className="mt-1 text-xs text-muted-foreground">{s.explanation}</p>
+        <p className="mt-1.5 text-xs text-muted-foreground">{s.explanation}</p>
       )}
-    </div>
+      {s.improve && (
+        <p className="mt-1 text-xs">
+          <span className="font-medium">To improve:</span> {s.improve}
+        </p>
+      )}
+    </li>
   );
 }
 
@@ -71,24 +51,24 @@ export function RecruiterScores({ scores }: { scores: RecruiterScore[] }) {
   return (
     <div className="grid gap-8 md:grid-cols-2">
       <div>
-        <p className="mb-3 flex items-center gap-1.5 text-xs font-medium uppercase tracking-wider text-muted-foreground">
-          <Gauge className="h-3.5 w-3.5" /> Objective (ATS &amp; keyword math)
-        </p>
-        <div className="space-y-4">
+        <h3 className="border-b border-foreground/80 pb-2 text-base font-semibold">
+          Objective: ATS and keyword math
+        </h3>
+        <ul>
           {deterministic.map((s) => (
             <ScoreRow key={s.dimension} s={s} />
           ))}
-        </div>
+        </ul>
       </div>
       <div>
-        <p className="mb-3 flex items-center gap-1.5 text-xs font-medium uppercase tracking-wider text-muted-foreground">
-          <Cpu className="h-3.5 w-3.5" /> Recruiter judgment
-        </p>
-        <div className="space-y-4">
+        <h3 className="border-b border-foreground/80 pb-2 text-base font-semibold">
+          Recruiter judgment
+        </h3>
+        <ul>
           {judgment.map((s) => (
             <ScoreRow key={s.dimension} s={s} />
           ))}
-        </div>
+        </ul>
       </div>
     </div>
   );

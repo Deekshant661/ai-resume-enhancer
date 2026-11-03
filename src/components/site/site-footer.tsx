@@ -1,25 +1,20 @@
 import Link from "next/link";
-import { FileCheck2, ShieldCheck } from "lucide-react";
 
 export function SiteFooter() {
   return (
-    <footer className="border-t bg-background">
-      <div className="mx-auto flex w-full max-w-6xl flex-col items-center justify-between gap-3 px-4 py-6 text-sm text-muted-foreground sm:flex-row sm:px-6">
-        <div className="flex items-center gap-2">
-          <FileCheck2 className="h-4 w-4" />
-          <span>Resume Copilot</span>
-        </div>
-        <p className="flex items-center gap-1.5 text-center text-xs sm:text-sm">
-          <ShieldCheck className="h-3.5 w-3.5 text-emerald-600" />
-          Your resume is processed in memory and never stored.
+    <footer className="border-t border-foreground/80">
+      <div className="mx-auto grid w-full max-w-6xl gap-3 px-4 py-6 text-sm text-muted-foreground sm:grid-cols-[1fr_auto] sm:px-6">
+        <p>
+          Resume Copilot. Your resume is read in your browser and processed in
+          memory; nothing is stored on our servers.
         </p>
         <Link
           href="https://github.com/Deekshant661/ai-resume-enhancer"
           target="_blank"
           rel="noreferrer"
-          className="text-xs transition-colors hover:text-foreground sm:text-sm"
+          className="underline decoration-foreground/40 underline-offset-4 hover:decoration-mark hover:text-foreground"
         >
-          GitHub
+          Source on GitHub
         </Link>
       </div>
     </footer>

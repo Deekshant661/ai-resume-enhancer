@@ -51,7 +51,7 @@ const SECTION_LABEL: Record<SectionKey, string> = {
   skills: "Skills",
 };
 
-const SECTION_COMPONENT: Record<SectionKey, (p: SectionEditorProps) => JSX.Element> = {
+const SECTION_COMPONENT: Record<SectionKey, (p: SectionEditorProps) => React.JSX.Element> = {
   summary: SummaryEditor,
   experience: ExperienceEditor,
   projects: ProjectsEditor,
@@ -152,7 +152,12 @@ export function ResumeEditor() {
   const [confirmDelete, setConfirmDelete] = useState<SectionKey | null>(null);
   const [busyExport, setBusyExport] = useState<"pdf" | "docx" | null>(null);
   const [refitting, setRefitting] = useState(false);
-  const [view, setView] = useState<"preview" | "form">("preview");
+  const [view, setView] = useState<"preview" | "form">(() =>
+    // The scaled page is unreadable (about 5px type) and untappable on a phone; start in Form view there.
+    typeof window !== "undefined" && window.matchMedia("(max-width: 639px)").matches
+      ? "form"
+      : "preview",
+  );
   const [liveStyle, setLiveStyle] = useState<FitStyle>(BASELINE_STYLE);
 
   useEffect(() => {
@@ -161,13 +166,14 @@ export function ResumeEditor() {
 
   // AI-estimated numbers still present in the edited resume (suggestions to
   // review; never block anything).
+  const estimates = result?.estimates;
   const pendingEstimates = useMemo(() => {
-    if (!editedResume || !result?.estimates) return [];
+    if (!editedResume || !estimates) return [];
     const text = JSON.stringify(editedResume);
-    return result.estimates.filter(
+    return estimates.filter(
       (e) => e.location !== "Cover letter" && e.snippet && text.includes(e.snippet),
     );
-  }, [editedResume, result?.estimates]);
+  }, [editedResume, estimates]);
 
   // Live one-page fit re-check, debounced, computed locally with the SAME
   // engine the exporters use. Badge + preview style only — never auto-trims
@@ -286,12 +292,15 @@ export function ResumeEditor() {
   return (
     <div className="space-y-4">
       {/* Toolbar */}
-      <div className="flex flex-wrap items-center gap-2 rounded-md border bg-muted/30 p-2">
-        {editorFit && <FitBadge report={editorFit} />}
-        {resume && (
-          <ScoreDelta original={resume} edited={editedResume} jd={jdText} />
-        )}
-        <div className="flex overflow-hidden rounded-md border">
+      <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 border-y border-foreground/80 py-3">
+        <div className="flex flex-wrap items-center gap-2">
+          {editorFit && <FitBadge report={editorFit} />}
+          {resume && (
+            <ScoreDelta original={resume} edited={editedResume} jd={jdText} />
+          )}
+        </div>
+        <div className="flex flex-wrap items-center gap-1">
+        <div className="mr-2 flex overflow-hidden border border-foreground/70">
           {(["preview", "form"] as const).map((v) => (
             <button
               key={v}
@@ -307,7 +316,6 @@ export function ResumeEditor() {
             </button>
           ))}
         </div>
-        <div className="mx-1 h-5 w-px bg-border" />
         <Button variant="ghost" size="sm" disabled={past.length === 0} onClick={undo}>
           <Undo2 className="mr-1 h-3.5 w-3.5" /> Undo
         </Button>
@@ -317,7 +325,7 @@ export function ResumeEditor() {
         <Button variant="ghost" size="sm" onClick={() => { resetToAi(); toast.success("Restored the AI-optimized version"); }}>
           <RotateCcw className="mr-1 h-3.5 w-3.5" /> Reset to AI version
         </Button>
-        <Button variant="outline" size="sm" disabled={refitting} onClick={() => void refit()}>
+        <Button variant="ghost" size="sm" disabled={refitting} onClick={() => void refit()}>
           {refitting ? (
             <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" />
           ) : (
@@ -325,7 +333,8 @@ export function ResumeEditor() {
           )}
           Re-fit to one page
         </Button>
-        <div className="ml-auto flex gap-2">
+        </div>
+        <div className="flex gap-2">
           {(["pdf", "docx"] as const).map((format) => (
             <Button
               key={format}
@@ -347,7 +356,7 @@ export function ResumeEditor() {
 
       {/* Estimate banner — suggested numbers to review; never blocks export. */}
       {pendingEstimates.length > 0 && (
-        <div className="flex flex-wrap items-center gap-2 rounded-md border border-sky-300 bg-sky-50/70 px-3 py-2 text-sm text-sky-900 dark:border-sky-800 dark:bg-sky-950/30 dark:text-sky-300">
+        <div className="flex flex-wrap items-center gap-2 rounded-md border border-info/40 bg-info/10 px-3 py-2 text-sm text-info dark:border-info/40 dark:bg-info/10 dark:text-info">
           <PencilLine className="h-4 w-4 shrink-0" />
           {pendingEstimates.length} AI-estimated number
           {pendingEstimates.length === 1 ? "" : "s"} (highlighted below) — click
@@ -367,7 +376,7 @@ export function ResumeEditor() {
       {/* Contact (always present, not reorderable — ATS: contact stays first) */}
       <Card>
         <CardContent className="pt-5">
-          <h3 className="mb-2 text-sm font-semibold uppercase tracking-wide text-muted-foreground">
+          <h3 className="mb-2 text-sm font-semibold">
             Contact
           </h3>
           <ContactEditor resume={editedResume} update={update} />
@@ -391,7 +400,7 @@ export function ResumeEditor() {
                 <Card>
                   <CardContent className="pt-5">
                     <div className="mb-2 flex items-center justify-between">
-                      <h3 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">
+                      <h3 className="text-sm font-semibold">
                         {SECTION_LABEL[key]}
                       </h3>
                       <Button

@@ -17,10 +17,9 @@ const TYPE_LABEL: Record<Gap["type"], string> = {
 };
 
 const IMPORTANCE_STYLE: Record<Gap["importance"], string> = {
-  high: "border-rose-300 bg-rose-50 text-rose-700 dark:border-rose-800 dark:bg-rose-950 dark:text-rose-300",
-  medium:
-    "border-amber-300 bg-amber-50 text-amber-700 dark:border-amber-800 dark:bg-amber-950 dark:text-amber-300",
-  low: "border-slate-300 bg-slate-50 text-slate-600 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-300",
+  high: "border-bad text-bad",
+  medium: "border-warn text-warn",
+  low: "border-border text-muted-foreground",
 };
 
 export function GapsPanel({ gaps }: { gaps: Gap[] }) {

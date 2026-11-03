@@ -2,9 +2,7 @@
 
 import { useEffect, useMemo, useRef } from "react";
 import { Badge } from "@/components/ui/badge";
-import { Card, CardContent } from "@/components/ui/card";
 import { useAppStore } from "@/store/app-store";
-import { Sparkles } from "lucide-react";
 import { toast } from "sonner";
 
 /**
@@ -40,39 +38,31 @@ export function EstimatesPanel() {
   if (estimates.length === 0) return null;
 
   return (
-    <Card className="border-sky-300 bg-sky-50/60 dark:border-sky-800 dark:bg-sky-950/30">
-      <CardContent className="pt-6">
-        <div className="mb-2 flex items-center gap-2 text-sm font-medium text-sky-900 dark:text-sky-300">
-          <Sparkles className="h-4 w-4 shrink-0" />
-          AI-estimated numbers to review ({estimates.length})
-        </div>
-        <p className="mb-3 text-xs text-sky-800/80 dark:text-sky-400/80">
-          The AI suggested quantified impact but won&apos;t invent facts, so it
-          filled in realistic estimates. They&apos;re suggestions, not sourced
-          figures — swap in your real numbers in the editor. Export works
-          either way.
-        </p>
-        <ul className="space-y-1.5">
-          {estimates.map((e, i) => (
-            <li key={i} className="flex flex-wrap items-baseline gap-2 text-sm">
-              <Badge
-                variant="outline"
-                className="border-sky-400 bg-sky-100 font-mono text-sky-900 dark:border-sky-700 dark:bg-sky-900/50 dark:text-sky-200"
-              >
-                {e.value}
-              </Badge>
-              <span className="text-muted-foreground">
-                {e.location}
-                {replaced(e.snippet) && (
-                  <span className="ml-1 text-emerald-600 dark:text-emerald-400">
-                    · replaced ✓
-                  </span>
-                )}
-              </span>
-            </li>
-          ))}
-        </ul>
-      </CardContent>
-    </Card>
+    <section className="border-y border-foreground/80 py-4">
+      <h3 className="text-base font-semibold">
+        AI-estimated numbers to review ({estimates.length})
+      </h3>
+      <p className="mt-1 max-w-2xl text-sm text-muted-foreground">
+        The AI suggested quantified impact but won&apos;t invent facts, so it
+        filled in realistic estimates. They are suggestions, not sourced
+        figures. Swap in your real numbers in the editor; export works either
+        way.
+      </p>
+      <ul className="mt-3 space-y-1.5">
+        {estimates.map((e, i) => (
+          <li key={i} className="flex flex-wrap items-baseline gap-2 text-sm">
+            <Badge variant="outline" className="num font-semibold">
+              {e.value}
+            </Badge>
+            <span className="text-muted-foreground">
+              {e.location}
+              {replaced(e.snippet) && (
+                <span className="ml-1 text-good"> · replaced</span>
+              )}
+            </span>
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }

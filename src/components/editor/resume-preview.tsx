@@ -243,7 +243,7 @@ export function ResumePreview({
             fontWeight: item.bold ? 700 : 400,
             textAlign: item.center ? "center" : "left",
             whiteSpace: "nowrap",
-            overflow: "hidden",
+            overflow: "visible",
             color: "#1a1a1a",
           }}
         >
@@ -267,7 +267,7 @@ export function ResumePreview({
               if (e.key === "Escape") setEditing(null);
             }}
             style={{ fontSize: Math.max(px(11), 12) }}
-            className="w-full resize-y rounded border border-primary bg-background p-1.5 leading-snug outline-none"
+            className="w-full resize-y rounded border border-primary bg-background p-1.5 leading-snug outline-hidden"
             rows={Math.max(2, block.items.length)}
           />
           <div className="flex justify-end">
@@ -281,21 +281,29 @@ export function ResumePreview({
     return (
       <div
         key={keyPrefix}
+        role="button"
+        tabIndex={0}
         onClick={() => startEdit(block)}
+        onKeyDown={(e) => {
+          if (e.target === e.currentTarget && (e.key === "Enter" || e.key === " ")) {
+            e.preventDefault();
+            startEdit(block);
+          }
+        }}
         title={
           flag === "estimate"
             ? "AI-estimated number — click to replace with your real figure"
             : "Click to edit"
         }
-        className={`group/block relative cursor-text rounded-sm outline-1 outline-primary/40 hover:outline ${
+        className={`group/block relative cursor-text rounded-sm outline outline-1 outline-transparent hover:outline-mark/60 focus-visible:outline-2 focus-visible:outline-ring ${
           flag
-            ? "bg-sky-100/70 shadow-[inset_0_-2px_0_0_theme(colors.sky.400)] dark:bg-sky-900/30"
+            ? "bg-info/15 shadow-[inset_0_-2px_0_0_var(--color-info)] "
             : ""
         }`}
       >
         {renderLines(block)}
         {flag && (
-          <span className="pointer-events-none absolute -right-1 -top-1 rounded bg-sky-500 px-1 text-[9px] font-semibold uppercase leading-3 text-white">
+          <span className="pointer-events-none absolute -right-1 -top-1 rounded bg-info px-1 text-[9px] font-semibold uppercase leading-3 text-background">
             est
           </span>
         )}
@@ -331,7 +339,7 @@ export function ResumePreview({
   return (
     <div ref={containerRef} className="w-full">
       <div
-        className="relative rounded-sm border bg-white shadow-md dark:border-neutral-700"
+        className="relative rounded-sm border bg-white dark:border-neutral-700"
         style={{
           width: "100%",
           minHeight: px(Math.max(PAGE_H, layout.totalHeightPt + 2 * style.marginIn * 72)),
@@ -344,10 +352,10 @@ export function ResumePreview({
           style={{ top: px(PAGE_H) }}
         >
           <div
-            className={`border-t-2 border-dashed ${overflows ? "border-rose-500" : "border-transparent"}`}
+            className={`border-t-2 border-dashed ${overflows ? "border-bad/40" : "border-transparent"}`}
           />
           {overflows && (
-            <span className="absolute right-2 -translate-y-1/2 rounded bg-rose-500 px-1.5 py-0.5 text-[10px] font-semibold text-white">
+            <span className="absolute right-2 -translate-y-1/2 rounded bg-bad px-1.5 py-0.5 text-[10px] font-semibold text-background">
               page 1 ends here
             </span>
           )}
@@ -359,7 +367,7 @@ export function ResumePreview({
           style={{ top: px(PAGE_H) }}
         />
 
-        <div style={{ padding: margin, paddingBottom: 0 }}>
+        <div style={{ paddingTop: margin, paddingLeft: margin, paddingRight: margin, paddingBottom: 0 }}>
           {/* Contact (click → contact form) */}
           {contact.map((b, i) => renderBlock(b, `contact-${i}`))}
 
@@ -373,7 +381,7 @@ export function ResumePreview({
             }}
           >
             {sections.map((section) => (
-              <SortableRow
+              <SortableRow inMargin
                 key={section.key}
                 id={section.key}
                 handleLabel={`Reorder ${section.key} section`}
@@ -388,7 +396,7 @@ export function ResumePreview({
                       onReorder={(from, to) => reorderEntries(section.key, from, to)}
                     >
                       {groupEntries(section.blocks).map((entry) => (
-                        <SortableRow
+                        <SortableRow inMargin
                           key={entry.id}
                           id={entry.id}
                           handleLabel={`Reorder entry`}
@@ -401,7 +409,7 @@ export function ResumePreview({
                           >
                             {entry.blocks.map((block, bi) =>
                               /\.(bullets|details)\.\d+$/.test(block.source) ? (
-                                <SortableRow
+                                <SortableRow inMargin
                                   key={block.source}
                                   id={block.source}
                                   handleLabel="Reorder bullet"

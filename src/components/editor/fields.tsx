@@ -11,7 +11,7 @@ import { useAppStore } from "@/store/app-store";
 // type your real figure) and any raw [X%]-style tokens. Purely visual; never
 // blocks editing or export.
 const ESTIMATE_RING =
-  "border-sky-400 ring-2 ring-sky-300/50 dark:border-sky-600 dark:ring-sky-700/50";
+  "border-info/40 ring-2 ring-info/40 dark:border-info/40 dark:ring-info/40";
 
 /** AI estimates (from the last optimization) present in this text. */
 function useEstimatesIn(value: string): string[] {
@@ -34,7 +34,7 @@ export function SuggestionBadges({ value }: { value: string }) {
         <Badge
           key={`e${i}`}
           variant="outline"
-          className="border-sky-400 bg-sky-100 font-mono text-[11px] text-sky-900 dark:border-sky-700 dark:bg-sky-900/50 dark:text-sky-200"
+          className="border-info/40 bg-info/10 font-mono text-[11px] text-info dark:border-info/40 dark:bg-info/10 dark:text-info"
         >
           {v} · AI estimate
         </Badge>
@@ -43,12 +43,12 @@ export function SuggestionBadges({ value }: { value: string }) {
         <Badge
           key={`t${i}`}
           variant="outline"
-          className="border-amber-400 bg-amber-100 font-mono text-[11px] text-amber-900 dark:border-amber-700 dark:bg-amber-900/50 dark:text-amber-200"
+          className="border-warn/40 bg-warn/10 font-mono text-[11px] text-warn dark:border-warn/40 dark:bg-warn/10 dark:text-warn"
         >
           {t}
         </Badge>
       ))}
-      <span className="text-xs text-sky-700 dark:text-sky-400">
+      <span className="text-xs text-info dark:text-info">
         suggested value — replace with your real number
       </span>
     </div>
@@ -70,19 +70,20 @@ export function EditField({
 }) {
   const flagged = useEstimatesIn(value).length > 0 || findPlaceholderTokens(value).length > 0;
   return (
-    <div className={className}>
+    <label className={`block ${className}`}>
       {label && (
-        <span className="mb-0.5 block text-[11px] font-medium uppercase tracking-wide text-muted-foreground">
+        <span className="mb-0.5 block text-xs font-medium text-muted-foreground">
           {label}
         </span>
       )}
       <Input
+        aria-label={label ? undefined : placeholder || "Text"}
         value={value}
         onChange={(e) => onChange(e.target.value)}
         placeholder={placeholder}
         className={`h-8 text-sm ${flagged ? ESTIMATE_RING : ""}`}
       />
-    </div>
+    </label>
   );
 }
 
@@ -101,6 +102,7 @@ export function EditArea({
   return (
     <div className="w-full">
       <Textarea
+        aria-label={placeholder || "Text"}
         value={value}
         onChange={(e) => onChange(e.target.value)}
         placeholder={placeholder}

@@ -4,6 +4,7 @@ import { useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
+import { extractTextInBrowser } from "@/lib/parse/client";
 import { useAppStore } from "@/store/app-store";
 import { FileText, Loader2, Upload } from "lucide-react";
 import { toast } from "sonner";
@@ -21,14 +22,9 @@ export function ResumeInput() {
     }
     setUploading(true);
     try {
-      const form = new FormData();
-      form.append("file", file);
-      const res = await fetch("/api/parse", { method: "POST", body: form });
-      const data = (await res.json()) as { rawText?: string; error?: string };
-      if (!res.ok || !data.rawText) {
-        throw new Error(data.error ?? "Could not read the file.");
-      }
-      setResumeText(data.rawText, file.name);
+      // Parsed in the browser: the file itself never leaves this device.
+      const rawText = await extractTextInBrowser(file);
+      setResumeText(rawText, file.name);
       toast.success(`Extracted text from ${file.name}`);
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Upload failed.");
@@ -39,7 +35,7 @@ export function ResumeInput() {
 
   return (
     <Tabs defaultValue="upload">
-      <TabsList className="grid w-full grid-cols-2">
+      <TabsList className="w-full">
         <TabsTrigger value="upload">Upload file</TabsTrigger>
         <TabsTrigger value="paste">Paste text</TabsTrigger>
       </TabsList>
@@ -59,10 +55,10 @@ export function ResumeInput() {
             const file = e.dataTransfer.files[0];
             if (file) void handleFile(file);
           }}
-          className={`flex min-h-44 w-full flex-col items-center justify-center gap-2 rounded-lg border-2 border-dashed p-6 text-center transition-colors ${
+          className={`flex min-h-44 w-full flex-col items-center justify-center gap-2 border border-dashed p-6 text-center transition-colors ${
             dragOver
-              ? "border-primary bg-primary/5"
-              : "border-muted-foreground/25 hover:border-primary/50"
+              ? "border-mark bg-accent"
+              : "border-foreground/50 hover:bg-accent"
           }`}
         >
           {uploading ? (
@@ -72,7 +68,7 @@ export function ResumeInput() {
             </>
           ) : resumeFileName ? (
             <>
-              <FileText className="h-8 w-8 text-emerald-600" />
+              <FileText className="h-8 w-8 text-good" />
               <p className="text-sm font-medium">{resumeFileName}</p>
               <p className="text-xs text-muted-foreground">
                 {resumeText.length.toLocaleString()} characters extracted — click
@@ -85,7 +81,7 @@ export function ResumeInput() {
               <p className="text-sm font-medium">
                 Drop your resume here or click to browse
               </p>
-              <p className="text-xs text-muted-foreground">PDF or DOCX, max 5MB</p>
+              <p className="text-xs text-muted-foreground">PDF or DOCX, max 5MB · read in your browser, never uploaded</p>
             </>
           )}
         </button>

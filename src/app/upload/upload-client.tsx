@@ -13,8 +13,9 @@ import { Textarea } from "@/components/ui/textarea";
 import { LoadingDashboard } from "@/components/loading-dashboard";
 import { ResumeInput } from "@/components/resume-input";
 import { useAppStore } from "@/store/app-store";
-import type { OptimizationResult, Resume } from "@/lib/schema";
-import { ArrowRight, Sparkles } from "lucide-react";
+import { readOptimizeStream } from "@/lib/optimize-stream";
+import { Turnstile } from "@/components/turnstile";
+import { useState } from "react";
 import { toast } from "sonner";
 
 const MIN_RESUME_CHARS = 80;
@@ -28,40 +29,54 @@ export function UploadClient() {
     phase,
     setJdText,
     startOptimizing,
+    setProgress,
     setResults,
     failOptimizing,
   } = useAppStore();
 
+  const siteKey = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY || undefined;
+  const [turnstileToken, setTurnstileToken] = useState<string | null>(null);
+  const [turnstileReset, setTurnstileReset] = useState(0);
+  const [turnstileError, setTurnstileError] = useState<string | null>(null);
+
   const canOptimize =
     resumeText.trim().length >= MIN_RESUME_CHARS &&
-    jdText.trim().length >= MIN_JD_CHARS;
+    jdText.trim().length >= MIN_JD_CHARS &&
+    (!siteKey || !!turnstileToken);
 
   const optimize = async () => {
     startOptimizing();
     try {
       const res = await fetch("/api/optimize", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          // Ask for the NDJSON progress stream (stage + rate-limit waits).
+          Accept: "application/x-ndjson",
+        },
         body: JSON.stringify({
           resumeText: resumeText.trim(),
           jobDescription: jdText.trim(),
+          ...(turnstileToken ? { turnstileToken } : {}),
         }),
       });
-      const data = (await res.json()) as
-        | { resume: Resume; result: OptimizationResult }
-        | { error: string };
-      if (!res.ok || "error" in data) {
-        throw new Error(
-          "error" in data ? data.error : "Optimization failed. Try again.",
-        );
+
+      // Validation/rate-limit rejections arrive as plain JSON before streaming.
+      if (!res.ok || !res.body) {
+        const data = (await res.json().catch(() => null)) as { error?: string } | null;
+        throw new Error(data?.error ?? "Optimization failed. Try again.");
       }
-      setResults(data.resume, data.result);
+
+      const done = await readOptimizeStream(res.body, setProgress);
+      setResults(done.resume, done.result, done.runToken);
       router.push("/analysis");
     } catch (err) {
       const message =
         err instanceof Error ? err.message : "Optimization failed. Try again.";
       failOptimizing(message);
       toast.error(message);
+      // Turnstile tokens are single use; get a fresh one for the retry.
+      setTurnstileReset((n) => n + 1);
     }
   };
 
@@ -76,20 +91,17 @@ export function UploadClient() {
   return (
     <main className="mx-auto w-full max-w-6xl px-4 py-10 sm:px-6 lg:py-14">
       <header className="mb-8">
-        <p className="font-mono text-xs uppercase tracking-wider text-primary">
-          Step 01 — Upload
-        </p>
-        <h1 className="mt-2 text-3xl font-semibold tracking-tight">
+        <h1 className="text-3xl font-semibold sm:text-4xl">
           Your resume and the job
         </h1>
         <p className="mt-2 max-w-2xl text-muted-foreground">
           Add both and we&apos;ll score the match, find the gaps, and draft the
-          rewrites — analysis takes about a minute.
+          rewrites. Analysis takes about a minute.
         </p>
       </header>
 
       <div className="grid gap-6 md:grid-cols-2">
-        <Card className="shadow-sm">
+        <Card>
           <CardHeader>
             <CardTitle>Your resume</CardTitle>
             <CardDescription>Upload a PDF/DOCX or paste the text</CardDescription>
@@ -99,7 +111,7 @@ export function UploadClient() {
           </CardContent>
         </Card>
 
-        <Card className="shadow-sm">
+        <Card>
           <CardHeader>
             <CardTitle>The job description</CardTitle>
             <CardDescription>Paste the posting you&apos;re applying to</CardDescription>
@@ -119,15 +131,26 @@ export function UploadClient() {
       </div>
 
       <div className="mt-8 flex flex-col items-center gap-2">
+        <Turnstile
+          siteKey={siteKey}
+          onToken={(t) => {
+            setTurnstileToken(t);
+            if (t) setTurnstileError(null);
+          }}
+          onError={setTurnstileError}
+          resetSignal={turnstileReset}
+        />
+        {turnstileError && (
+          <p role="alert" className="max-w-md text-center text-sm text-destructive">
+            {turnstileError}
+          </p>
+        )}
         <Button
           size="lg"
-          className="h-12 px-8 text-base"
           disabled={!canOptimize}
           onClick={() => void optimize()}
         >
-          <Sparkles className="mr-2 h-4 w-4" />
           Optimize my resume
-          <ArrowRight className="ml-2 h-4 w-4" />
         </Button>
         {!canOptimize && (
           <p className="text-xs text-muted-foreground">

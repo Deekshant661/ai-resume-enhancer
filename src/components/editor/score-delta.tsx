@@ -3,7 +3,7 @@
 import { useMemo } from "react";
 import { deterministicScore } from "@/lib/ats/score";
 import type { Resume } from "@/lib/schema";
-import { ArrowRight, TrendingUp } from "lucide-react";
+import { ArrowRight } from "lucide-react";
 
 /**
  * Instant before→after match score. Both numbers come from the SAME
@@ -29,17 +29,16 @@ export function ScoreDelta({
   const delta = after - before;
   const deltaColor =
     delta > 0
-      ? "text-emerald-600 dark:text-emerald-400"
+      ? "text-good dark:text-good"
       : delta < 0
-        ? "text-rose-600 dark:text-rose-400"
+        ? "text-bad dark:text-bad"
         : "text-muted-foreground";
 
   return (
     <div
-      className="flex items-center gap-1.5 rounded-md border bg-background px-2.5 py-1 text-xs"
+      className="flex items-center gap-1.5 border border-border px-2 py-0.5 text-xs"
       title="Deterministic keyword/coverage match score: your original resume vs. this edited version"
     >
-      <TrendingUp className="h-3.5 w-3.5 text-muted-foreground" />
       <span className="font-medium">Match</span>
       <span className="tabular-nums text-muted-foreground">{before}</span>
       <ArrowRight className="h-3 w-3 text-muted-foreground" />

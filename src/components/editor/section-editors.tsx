@@ -503,40 +503,46 @@ function SkillChip({
 }) {
   return (
     <SortableChip id={id}>
-      <Badge
-        variant="secondary"
-        className="cursor-pointer gap-1 pr-1 font-normal hover:bg-secondary/70"
-        onClick={onEdit}
-      >
-        {label}
-        <button
-          type="button"
-          aria-label={`Remove skill ${label}`}
-          className="rounded-full p-0.5 hover:bg-muted-foreground/20"
-          onClick={(e) => {
-            e.stopPropagation();
-            onRemove();
-          }}
-        >
-          <X className="h-3 w-3" />
-        </button>
-      </Badge>
+      {(drag) => (
+        <Badge variant="secondary" className="gap-1 pr-1 font-normal">
+          <span
+            {...drag}
+            className="cursor-pointer touch-none"
+            onClick={onEdit}
+            aria-label={`Edit or drag skill ${label}`}
+          >
+            {label}
+          </span>
+          <button
+            type="button"
+            aria-label={`Remove skill ${label}`}
+            className="p-0.5 hover:bg-muted-foreground/20"
+            onClick={onRemove}
+          >
+            <X className="h-3 w-3" />
+          </button>
+        </Badge>
+      )}
     </SortableChip>
   );
 }
 
-function SortableChip({ id, children }: { id: string; children: React.ReactNode }) {
+function SortableChip({
+  id,
+  children,
+}: {
+  id: string;
+  children: (drag: Record<string, unknown>) => React.ReactNode;
+}) {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } =
     useSortable({ id });
   return (
     <span
       ref={setNodeRef}
       style={{ transform: CSS.Transform.toString(transform), transition }}
-      className={`inline-flex touch-none ${isDragging ? "z-10 opacity-70" : ""}`}
-      {...attributes}
-      {...listeners}
+      className={`inline-flex ${isDragging ? "z-10 opacity-70" : ""}`}
     >
-      {children}
+      {children({ ...attributes, ...listeners })}
     </span>
   );
 }

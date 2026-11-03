@@ -5,6 +5,7 @@
 An intelligent resume optimizer: upload your resume (PDF/DOCX) or paste it, paste a job description, and get:
 
 - **ATS Match Score** (0–100) with sub-scores for keyword match, skills coverage, formatting, and quantified impact — a hybrid of a deterministic keyword model and a recruiter-style LLM review
+- **Per-platform ATS scores** — six simulated scores (Workday, Taleo, SuccessFactors, iCIMS, Greenhouse, Lever), each with its own keyword strategy, weights and pass cutoff, computed in your browser. Approximations from public documentation, not the vendors' real algorithms; model adapted from [ats-screener](https://github.com/sunnypatell/ats-screener) (MIT)
 - **Skill-gap analysis** — missing skills, certifications, and keywords as prioritized badges with hover advice
 - **Targeted rewrites** of only the weak sections, shown side-by-side with the original and a "why this changed" rationale for every edit
 - **Quantification suggestions** with clearly marked `[placeholder]` metrics for you to confirm — the app never invents employers, titles, dates, or numbers
@@ -16,7 +17,7 @@ Everything runs on free tiers — no credit card required.
 
 ## Tech stack
 
-Next.js 14 (App Router) · TypeScript · Tailwind + shadcn/ui · zod · zustand · pdfjs-dist / mammoth (parsing) · pdf-lib / docx (export) · Groq or Google Gemini (LLM, free tiers) · optional Supabase history.
+Next.js 16 (App Router) · React 19 · TypeScript · Tailwind 4 + shadcn/ui · zod · zustand · pdfjs-dist / mammoth (parsing) · pdf-lib / docx (export) · Groq or Google Gemini (LLM, free tiers) · optional Supabase history.
 
 ## Local setup
 
@@ -60,8 +61,12 @@ Set `LLM_PROVIDER=groq` (default) or `gemini` to choose the primary; the other b
 | `LLM_PROVIDER` | no (default `groq`) | `groq`, `gemini`, or `mock` (keyless demo) |
 | `GROQ_API_KEY` | one key required* | Groq API key (server-side only) |
 | `GEMINI_API_KEY` | one key required* | Gemini API key (server-side only) |
-| `GROQ_MODEL` | no | Override Groq model (default `llama-3.3-70b-versatile`) |
+| `GROQ_MODEL` | no | Override Groq model (default `openai/gpt-oss-20b`; the free tier caps every model at 8,000 tokens/min, and 120b exceeds it mid-pipeline) |
 | `GEMINI_MODEL` | no | Override Gemini model (default `gemini-2.0-flash`) |
+| `UPSTASH_REDIS_REST_URL` / `UPSTASH_REDIS_REST_TOKEN` | no (set both) | Durable per-IP rate limit shared across serverless instances (free Upstash Redis). Without it the limiter is per instance. |
+| `TURNSTILE_SECRET_KEY` / `NEXT_PUBLIC_TURNSTILE_SITE_KEY` | no (set both) | Cloudflare Turnstile on the AI routes (free). The site key is baked in at build time, so redeploy after changing it. |
+| `TRUST_PROXY` | no | Set `1` only when your own reverse proxy sets `x-real-ip` (Docker/VPS). On Vercel it is automatic. Otherwise the limiter ignores `x-real-ip` so clients cannot rotate it. |
+| `HEALTH_TOKEN` | no | 16+ chars; unlocks config details and `?deep=1` on `/api/health` |
 | `ENABLE_HISTORY` | no (default off) | `true` enables optional Supabase run history |
 | `SUPABASE_URL` | only with history | Your Supabase project URL |
 | `SUPABASE_ANON_KEY` | only with history | Your Supabase anon key |
@@ -98,7 +103,14 @@ History stores **scores and counts only** — resume and job-description content
 - Resumes and job descriptions are processed in memory and never stored or logged.
 - API keys live server-side only.
 - The rewrite prompts forbid fabricating employers, titles, dates, or metrics; suggested numbers appear as `[placeholders]` you must confirm.
+- PDF/DOCX files are read **in your browser** and never uploaded; only the extracted text is sent to the server for the AI step. Pasted text goes the same way.
 - Uploads are validated (PDF/DOCX only, max 5MB) and all API routes are rate-limited per IP.
+
+## Operations
+
+- `GET /api/health` — public liveness (`ok`/`degraded`). With the `x-health-token` header matching `HEALTH_TOKEN` it also returns config problems, and `?deep=1` verifies the configured Groq model exists (503 if it was retired). No secrets or content, ever.
+- Security headers are set in `next.config.mjs`; the CSP is currently **Report-Only**.
+- CI (`.github/workflows/ci.yml`): lint, `tsc`, build, every `scripts/test-*.ts` against a mock-provider server, and a dependency audit.
 
 ## Scripts
 
@@ -110,4 +122,7 @@ npx tsx scripts/test-parse.ts    # PDF/DOCX extraction tests
 npx tsx scripts/test-llm.ts      # LLM layer tests (mock; uses real key if set)
 npx tsx scripts/test-ats.ts      # deterministic ATS scoring tests
 npx tsx scripts/test-export.ts   # export round-trip tests
+npx tsx scripts/test-platforms.ts # per-platform ATS scoring tests
+npx tsx scripts/test-env.ts      # env validation tests
+npx tsx scripts/test-secrets.ts  # no secrets in the client bundle (after `npm run build`)
 ```

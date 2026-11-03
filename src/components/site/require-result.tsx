@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useAppStore } from "@/store/app-store";
@@ -12,16 +12,12 @@ import { useAppStore } from "@/store/app-store";
 export function RequireResult({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const hasResult = useAppStore((s) => s.result !== null);
-  const [hydrated, setHydrated] = useState(false);
-
-  useEffect(() => {
-    if (useAppStore.persist.hasHydrated()) {
-      setHydrated(true);
-      return;
-    }
-    const unsub = useAppStore.persist.onFinishHydration(() => setHydrated(true));
-    return unsub;
-  }, []);
+  // sessionStorage rehydration is an external system: subscribe, don't set state.
+  const hydrated = useSyncExternalStore(
+    (onChange) => useAppStore.persist.onFinishHydration(onChange),
+    () => useAppStore.persist.hasHydrated(),
+    () => false,
+  );
 
   useEffect(() => {
     if (hydrated && !hasResult) router.replace("/upload");

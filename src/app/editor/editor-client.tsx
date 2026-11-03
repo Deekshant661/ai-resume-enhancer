@@ -30,12 +30,9 @@ function EditorContent() {
 
   return (
     <main className="mx-auto w-full max-w-6xl px-4 py-10 sm:px-6 lg:py-14">
-      <header className="mb-6 flex flex-wrap items-end justify-between gap-4">
+      <header className="mb-6 flex flex-wrap items-center justify-between gap-4">
         <div>
-          <p className="font-mono text-xs uppercase tracking-wider text-primary">
-            Step 03 — Edit &amp; export
-          </p>
-          <h1 className="mt-2 text-3xl font-semibold tracking-tight">
+          <h1 className="text-3xl font-semibold sm:text-4xl">
             Your optimized resume
           </h1>
           <p className="mt-2 max-w-2xl text-muted-foreground">
@@ -65,7 +62,7 @@ function EditorContent() {
         </TabsContent>
 
         <TabsContent value="cover-letter" className="mt-4">
-          <Card className="shadow-sm">
+          <Card className="shadow-xs">
             <CardHeader>
               <CardTitle>Tailored cover letter</CardTitle>
               <CardDescription>

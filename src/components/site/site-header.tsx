@@ -3,24 +3,23 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useAppStore } from "@/store/app-store";
-import { Button } from "@/components/ui/button";
-import { FileCheck2 } from "lucide-react";
+import { ThemeToggle } from "@/components/site/theme-toggle";
 
 const STEPS = [
-  { path: "/upload", num: "01", label: "Upload" },
-  { path: "/analysis", num: "02", label: "Recruiter Review" },
-  { path: "/editor", num: "03", label: "Editor" },
+  { path: "/upload", label: "Upload" },
+  { path: "/analysis", label: "Review" },
+  { path: "/editor", label: "Editor" },
 ] as const;
 
-function Wordmark({ onDark = false }: { onDark?: boolean }) {
+function Wordmark() {
   return (
-    <Link href="/" className="flex items-center gap-2">
-      <span className="flex h-7 w-7 items-center justify-center rounded-md bg-primary text-primary-foreground">
-        <FileCheck2 className="h-4 w-4" />
-      </span>
-      <span
-        className={`text-[15px] font-semibold tracking-tight ${onDark ? "text-white" : "text-foreground"}`}
-      >
+    <Link
+      href="/"
+      aria-label="Resume Copilot home"
+      className="flex shrink-0 items-center gap-2.5"
+    >
+      <span className="h-3 w-3 bg-mark" aria-hidden />
+      <span className="text-[15px] font-semibold tracking-tight">
         Resume Copilot
       </span>
     </Link>
@@ -32,70 +31,54 @@ export function SiteHeader() {
   const hasResult = useAppStore((s) => s.result !== null);
   const onLanding = pathname === "/";
 
-  if (onLanding) {
-    return (
-      <header className="absolute inset-x-0 top-0 z-40">
-        <div className="mx-auto flex h-16 w-full max-w-6xl items-center justify-between px-4 sm:px-6">
-          <Wordmark onDark />
-          <nav className="flex items-center gap-1 sm:gap-4">
-            <a
-              href="#features"
-              className="hidden px-2 text-sm text-slate-300 transition-colors hover:text-white sm:block"
-            >
-              Features
-            </a>
-            <a
-              href="#how-it-works"
-              className="hidden px-2 text-sm text-slate-300 transition-colors hover:text-white sm:block"
-            >
-              How it works
-            </a>
-            <Button asChild size="sm" className="ml-2">
-              <Link href="/upload">Get started</Link>
-            </Button>
-          </nav>
-        </div>
-      </header>
-    );
-  }
-
   return (
-    <header className="sticky top-0 z-40 border-b bg-background/80 backdrop-blur-md">
-      <div className="mx-auto flex h-14 w-full max-w-6xl items-center justify-between px-4 sm:px-6">
+    <header className="sticky top-0 z-40 border-b border-foreground/80 bg-background">
+      <div className="mx-auto flex h-14 w-full max-w-6xl items-center justify-between gap-4 px-4 sm:px-6">
         <Wordmark />
-        <nav aria-label="Progress" className="flex items-center">
-          {STEPS.map((step, i) => {
-            const active = pathname.startsWith(step.path);
-            const enabled = step.path === "/upload" || hasResult;
-            const inner = (
-              <span
-                className={`flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium transition-colors sm:px-3 sm:text-[13px] ${
-                  active
-                    ? "bg-accent text-accent-foreground"
-                    : enabled
-                      ? "text-muted-foreground hover:text-foreground"
-                      : "text-muted-foreground/40"
-                }`}
+        <nav aria-label={onLanding ? "Site" : "Progress"} className="flex min-w-0 items-center gap-0 sm:gap-5">
+          {onLanding ? (
+            <>
+              <a href="#proof" className="hidden text-sm hover:underline sm:block">
+                What it checks
+              </a>
+              <a href="#limits" className="hidden text-sm hover:underline sm:block">
+                Limits
+              </a>
+              <Link
+                href="/upload"
+                className="inline-flex h-10 items-center bg-primary px-4 text-sm font-medium text-primary-foreground hover:bg-primary/85 sm:h-9"
               >
-                <span className="font-mono text-[10px] sm:text-[11px]">{step.num}</span>
-                {step.label}
-              </span>
-            );
-            return (
-              <span key={step.path} className="flex items-center">
-                {i > 0 && (
-                  <span className="mx-0.5 h-px w-3 bg-border sm:mx-1 sm:w-5" aria-hidden />
-                )}
-                {enabled ? (
-                  <Link href={step.path} aria-current={active ? "step" : undefined}>
-                    {inner}
-                  </Link>
-                ) : (
-                  inner
-                )}
-              </span>
-            );
-          })}
+                Check my resume
+              </Link>
+            </>
+          ) : (
+            STEPS.map((step) => {
+              const active = pathname.startsWith(step.path);
+              const enabled = step.path === "/upload" || hasResult;
+              const cls = `inline-flex h-10 items-center border-b-2 px-1.5 text-[13px] sm:px-1 sm:text-sm ${
+                active
+                  ? "border-mark font-medium"
+                  : enabled
+                    ? "border-transparent text-muted-foreground hover:text-foreground"
+                    : "border-transparent text-muted-foreground/50"
+              }`;
+              return enabled ? (
+                <Link
+                  key={step.path}
+                  href={step.path}
+                  aria-current={active ? "step" : undefined}
+                  className={cls}
+                >
+                  {step.label}
+                </Link>
+              ) : (
+                <span key={step.path} className={cls} aria-disabled="true">
+                  {step.label}
+                </span>
+              );
+            })
+          )}
+          <ThemeToggle />
         </nav>
       </div>
     </header>

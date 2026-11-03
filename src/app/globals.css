@@ -1,86 +1,182 @@
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+@import 'tailwindcss';
+@import 'tw-animate-css';
 
-@layer utilities {
-  .text-balance {
-    text-wrap: balance;
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, SFMono-Regular, monospace;
+
+  --color-ink: hsl(var(--ink));
+  --color-background: hsl(var(--background));
+  --color-foreground: hsl(var(--foreground));
+
+  --color-card: hsl(var(--card));
+  --color-card-foreground: hsl(var(--card-foreground));
+
+  --color-popover: hsl(var(--popover));
+  --color-popover-foreground: hsl(var(--popover-foreground));
+
+  --color-primary: hsl(var(--primary));
+  --color-primary-foreground: hsl(var(--primary-foreground));
+
+  --color-secondary: hsl(var(--secondary));
+  --color-secondary-foreground: hsl(var(--secondary-foreground));
+
+  --color-muted: hsl(var(--muted));
+  --color-muted-foreground: hsl(var(--muted-foreground));
+
+  --color-accent: hsl(var(--accent));
+  --color-accent-foreground: hsl(var(--accent-foreground));
+
+  --color-destructive: hsl(var(--destructive));
+  --color-border: hsl(var(--border));
+  --color-input: hsl(var(--input));
+  --color-ring: hsl(var(--ring));
+
+  --color-chart-1: hsl(var(--chart-1));
+  --color-chart-2: hsl(var(--chart-2));
+  --color-chart-3: hsl(var(--chart-3));
+  --color-chart-4: hsl(var(--chart-4));
+  --color-chart-5: hsl(var(--chart-5));
+
+  --color-sidebar: hsl(var(--sidebar));
+  --color-sidebar-foreground: hsl(var(--sidebar-foreground));
+  --color-sidebar-primary: hsl(var(--sidebar-primary));
+  --color-sidebar-primary-foreground: hsl(var(--sidebar-primary-foreground));
+  --color-sidebar-accent: hsl(var(--sidebar-accent));
+  --color-sidebar-accent-foreground: hsl(var(--sidebar-accent-foreground));
+  --color-sidebar-border: hsl(var(--sidebar-border));
+  --color-sidebar-ring: hsl(var(--sidebar-ring));
+
+  --color-mark: hsl(var(--mark));
+  --color-good: hsl(var(--good));
+  --color-warn: hsl(var(--warn));
+  --color-bad: hsl(var(--bad));
+  --color-info: hsl(var(--info));
+
+  /* Swiss: hairlines, not elevation. Every shadow utility resolves to none. */
+  --shadow-2xs: none;
+  --shadow-xs: none;
+  --shadow-sm: none;
+  --shadow-md: none;
+  --shadow-lg: none;
+  --shadow-xl: none;
+  --shadow-2xl: none;
+
+  --radius-sm: 1px;
+  --radius-md: var(--radius);
+  --radius-lg: var(--radius);
+  --radius-xl: var(--radius);
+  --radius-2xl: var(--radius);
+  --radius-3xl: var(--radius);
+}
+
+/*
+  The default border color has changed to `currentcolor` in Tailwind CSS v4,
+  so we've added these compatibility styles to make sure everything still
+  looks the same as it did with Tailwind CSS v3.
+
+  If we ever want to remove these styles, we need to add an explicit border
+  color utility to any element that depends on these defaults.
+*/
+@layer base {
+  *,
+  ::after,
+  ::before,
+  ::backdrop,
+  ::file-selector-button {
+    border-color: hsl(var(--border));
   }
 }
 
-@layer base {
-  /* Brand tokens — indigo primary on a light slate surface ("Modern SaaS").
-     Values are HSL channels, consumed as hsl(var(--x)) by tailwind.config. */
-  :root {
-    --background: 0 0% 100%;
-    --foreground: 222 47% 11%;
-    --card: 0 0% 100%;
-    --card-foreground: 222 47% 11%;
-    --popover: 0 0% 100%;
-    --popover-foreground: 222 47% 11%;
-    --primary: 243 75% 59%; /* indigo-600 */
-    --primary-foreground: 0 0% 100%;
-    --secondary: 214 32% 95%;
-    --secondary-foreground: 222 47% 11%;
-    --muted: 214 32% 95%;
-    --muted-foreground: 215 16% 44%;
-    --accent: 226 100% 96%;
-    --accent-foreground: 244 55% 41%;
-    --destructive: 0 84% 60%;
-    --border: 214 32% 89%;
-    --input: 214 32% 89%;
-    --ring: 239 84% 67%;
-    --chart-1: 243 75% 59%;
-    --chart-2: 199 89% 48%;
-    --chart-3: 160 84% 39%;
-    --chart-4: 38 92% 50%;
-    --chart-5: 271 81% 56%;
-    --radius: 0.625rem;
-    --sidebar: 210 40% 98%;
-    --sidebar-foreground: 222 47% 11%;
-    --sidebar-primary: 243 75% 59%;
-    --sidebar-primary-foreground: 0 0% 100%;
-    --sidebar-accent: 226 100% 96%;
-    --sidebar-accent-foreground: 244 55% 41%;
-    --sidebar-border: 214 32% 89%;
-    --sidebar-ring: 239 84% 67%;
+@utility text-balance {
+  text-wrap: balance;
+}
 
-    /* Landing-page ink (deep navy) used by the hero + footer bands. */
-    --ink: 228 47% 8%;
+@layer base {
+  /* Swiss system: paper, ink, hairlines, one vermilion mark.
+     HSL channels, consumed as hsl(var(--x)). */
+  :root {
+    --background: 40 6% 97%;
+    --foreground: 0 0% 7%;
+    --card: 0 0% 100%;
+    --card-foreground: 0 0% 7%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 0 0% 7%;
+    --primary: 0 0% 7%;
+    --primary-foreground: 40 6% 97%;
+    --secondary: 40 5% 92%;
+    --secondary-foreground: 0 0% 7%;
+    --muted: 40 5% 93%;
+    --muted-foreground: 0 0% 38%;
+    --accent: 40 5% 92%;
+    --accent-foreground: 0 0% 7%;
+    --destructive: 0 70% 40%;
+    --border: 0 0% 82%;
+    --input: 0 0% 62%;
+    --ring: 8 78% 44%;
+    --mark: 8 78% 44%;
+    --good: 150 60% 24%;
+    --warn: 30 90% 28%;
+    --bad: 0 70% 40%;
+    --info: 215 40% 32%;
+    --chart-1: 0 0% 7%;
+    --chart-2: 215 40% 32%;
+    --chart-3: 150 60% 24%;
+    --chart-4: 30 90% 28%;
+    --chart-5: 8 78% 44%;
+    --radius: 2px;
+    --sidebar: 40 5% 93%;
+    --sidebar-foreground: 0 0% 7%;
+    --sidebar-primary: 0 0% 7%;
+    --sidebar-primary-foreground: 40 6% 97%;
+    --sidebar-accent: 40 5% 92%;
+    --sidebar-accent-foreground: 0 0% 7%;
+    --sidebar-border: 0 0% 82%;
+    --sidebar-ring: 8 78% 44%;
+    --ink: 0 0% 7%;
+    color-scheme: light;
   }
   .dark {
-    --background: 228 40% 7%;
-    --foreground: 210 40% 98%;
-    --card: 228 35% 11%;
-    --card-foreground: 210 40% 98%;
-    --popover: 228 35% 11%;
-    --popover-foreground: 210 40% 98%;
-    --primary: 239 84% 67%; /* indigo-500 pops on dark */
-    --primary-foreground: 0 0% 100%;
-    --secondary: 228 25% 16%;
-    --secondary-foreground: 210 40% 98%;
-    --muted: 228 25% 16%;
-    --muted-foreground: 215 20% 65%;
-    --accent: 228 25% 16%;
-    --accent-foreground: 226 100% 90%;
-    --destructive: 0 72% 60%;
-    --border: 228 20% 20%;
-    --input: 228 20% 24%;
-    --ring: 239 84% 67%;
-    --chart-1: 239 84% 67%;
-    --chart-2: 199 89% 60%;
-    --chart-3: 160 84% 45%;
-    --chart-4: 38 92% 58%;
-    --chart-5: 271 81% 66%;
-    --sidebar: 228 35% 11%;
-    --sidebar-foreground: 210 40% 98%;
-    --sidebar-primary: 239 84% 67%;
-    --sidebar-primary-foreground: 0 0% 100%;
-    --sidebar-accent: 228 25% 16%;
-    --sidebar-accent-foreground: 226 100% 90%;
-    --sidebar-border: 228 20% 20%;
-    --sidebar-ring: 239 84% 67%;
-    --ink: 228 47% 8%;
+    --background: 30 4% 8%;
+    --foreground: 40 8% 93%;
+    --card: 30 4% 11%;
+    --card-foreground: 40 8% 93%;
+    --popover: 30 4% 11%;
+    --popover-foreground: 40 8% 93%;
+    --primary: 40 8% 93%;
+    --primary-foreground: 30 4% 8%;
+    --secondary: 30 3% 16%;
+    --secondary-foreground: 40 8% 93%;
+    --muted: 30 3% 15%;
+    --muted-foreground: 40 4% 66%;
+    --accent: 30 3% 17%;
+    --accent-foreground: 40 8% 93%;
+    --destructive: 0 85% 70%;
+    --border: 30 3% 24%;
+    --input: 30 3% 42%;
+    --ring: 10 90% 62%;
+    --mark: 10 90% 62%;
+    --good: 150 50% 62%;
+    --warn: 38 90% 64%;
+    --bad: 0 85% 72%;
+    --info: 210 60% 74%;
+    --chart-1: 40 8% 93%;
+    --chart-2: 210 60% 74%;
+    --chart-3: 150 50% 62%;
+    --chart-4: 38 90% 64%;
+    --chart-5: 10 90% 62%;
+    --sidebar: 30 4% 11%;
+    --sidebar-foreground: 40 8% 93%;
+    --sidebar-primary: 40 8% 93%;
+    --sidebar-primary-foreground: 30 4% 8%;
+    --sidebar-accent: 30 3% 17%;
+    --sidebar-accent-foreground: 40 8% 93%;
+    --sidebar-border: 30 3% 24%;
+    --sidebar-ring: 10 90% 62%;
+    --ink: 30 4% 8%;
+    color-scheme: dark;
   }
 }
 
@@ -92,5 +188,45 @@
     @apply bg-background text-foreground antialiased;
     font-family: var(--font-geist-sans), ui-sans-serif, system-ui, -apple-system,
       "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  }
+  html {
+    -webkit-text-size-adjust: 100%;
+  }
+  h1, h2, h3 {
+    letter-spacing: -0.02em;
+    text-wrap: balance;
+  }
+  /* Numerals in data are tabular and mono; prose stays proportional. */
+  .num {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+  }
+  ::selection {
+    background: hsl(var(--mark) / 0.28);
+    color: inherit;
+  }
+  :focus-visible {
+    outline: 2px solid hsl(var(--ring));
+    outline-offset: 2px;
+  }
+  a {
+    text-underline-offset: 3px;
+  }
+  textarea,
+  input {
+    caret-color: hsl(var(--mark));
+  }
+  * {
+    scrollbar-color: hsl(var(--border)) transparent;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    ::before,
+    ::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
   }
 }
