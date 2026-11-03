@@ -1,0 +1,40 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      LLM_PROVIDER: mock # deterministic, keyless; no secrets in CI
+      TEST_BASE_URL: http://localhost:3100
+      REQUIRE_LIVE: "1" # live-HTTP checks must run in CI, never skip
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npx tsc --noEmit
+      - run: npm run build
+      - name: Start server
+        run: |
+          PORT=3100 npm start &
+          for i in $(seq 1 30); do curl -s -o /dev/null localhost:3100/api/health && break; sleep 1; done
+          curl -s -o /dev/null localhost:3100/api/health || { echo "server failed to start"; exit 1; }
+      - name: Test scripts
+        run: |
+          for t in scripts/test-*.ts; do
+            echo "== $t"; npx tsx "$t" || exit 1
+          done
+      - name: Dependency audit (production deps, high+)
+        run: npm audit --omit=dev --audit-level=high
