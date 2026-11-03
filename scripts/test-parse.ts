@@ -75,6 +75,24 @@ async function main() {
   }
   if (!threw) throw new Error("Expected 413 for oversized file");
   console.log("Size-cap rejection OK");
+  // Hyperlink annotations (LinkedIn/GitHub labels) must surface as URLs.
+  const { extractLinkText } = await import("../src/lib/parse/links");
+  const links = await extractLinkText({
+    numPages: 1,
+    getPage: async () => ({
+      getAnnotations: async () => [
+        { subtype: "Link", url: "https://www.linkedin.com/in/jane/" },
+        { subtype: "Link", url: "https://www.linkedin.com/in/jane/" }, // dup
+        { subtype: "Link", url: "javascript:alert(1)" }, // non-http dropped
+        { subtype: "Widget", url: "https://x.test" }, // not a link
+      ],
+    }),
+  });
+  if (links.trim() !== "Links: https://www.linkedin.com/in/jane/")
+    throw new Error(`Link extraction wrong: ${JSON.stringify(links)}`);
+  if ((await extractLinkText({ numPages: 0, getPage: async () => { throw 0; } })) !== "")
+    throw new Error("No links should yield empty string");
+  console.log("Link annotation extraction OK");
   console.log("ALL PARSE TESTS PASSED");
 }
 

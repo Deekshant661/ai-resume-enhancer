@@ -3,6 +3,7 @@
 // legacy build references (DOMMatrix/Path2D/ImageData) before pdfjs evaluates.
 import "./pdf-polyfill";
 import { getDocument } from "pdfjs-dist/legacy/build/pdf.mjs";
+import { extractLinkText } from "./links";
 
 export async function extractPdfText(buffer: Buffer): Promise<string> {
   const loadingTask = getDocument({
@@ -21,7 +22,7 @@ export async function extractPdfText(buffer: Buffer): Promise<string> {
         .join(" ");
       pages.push(line);
     }
-    return pages.join("\n\n").replace(/[ \t]+/g, " ").trim();
+    return (pages.join("\n\n").replace(/[ \t]+/g, " ").trim() + (await extractLinkText(doc))).trim();
   } finally {
     await loadingTask.destroy();
   }
