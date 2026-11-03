@@ -3,7 +3,8 @@ import { z } from "zod";
 import { deterministicScore } from "@/lib/ats/score";
 import { llmRecruiterReview } from "@/lib/llm";
 import { LLMError } from "@/lib/llm/provider";
-import { clientIp, rateLimit } from "@/lib/rate-limit";
+import { llmRateLimit } from "@/lib/rate-limit";
+import { verifyRunToken } from "@/lib/abuse";
 import {
   GapSchema,
   RecruiterReviewSchema,
@@ -70,10 +71,14 @@ function deterministicDimensions(
 }
 
 export async function POST(req: Request) {
-  const limit = rateLimit("recruiter-review", clientIp(req), {
-    capacity: 6,
-    refillPerMinute: 4,
-  });
+  // A review is only available for a run that passed verification on optimize.
+  if (!verifyRunToken(req.headers.get("x-run-token"))) {
+    return NextResponse.json(
+      { error: "This session expired. Run the analysis again." },
+      { status: 403 },
+    );
+  }
+  const limit = await llmRateLimit(req, 1);
   if (!limit.ok) {
     return NextResponse.json(
       { error: "Too many review requests. Please wait a moment." },

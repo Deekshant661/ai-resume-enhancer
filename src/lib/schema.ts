@@ -1,5 +1,9 @@
 import { z } from "zod";
 
+// zod 4 probes `new Function` for its JIT fast path, which a strict CSP reports
+// as a violation (and would block). Our payloads are small; skip the JIT.
+z.config({ jitless: true });
+
 /* ------------------------------------------------------------------ */
 /* Resume                                                              */
 /* ------------------------------------------------------------------ */

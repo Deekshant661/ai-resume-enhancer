@@ -10,6 +10,14 @@ import type {
 } from "@/lib/schema";
 
 export type AppPhase = "input" | "optimizing" | "results";
+export type OptimizeStage = "parse" | "score" | "rewrite" | "cover" | "finalize";
+
+/** Live pipeline progress (in-memory only, never persisted). */
+export interface OptimizeProgress {
+  stage: OptimizeStage | null;
+  /** Seconds the server says it is waiting out a provider rate limit. */
+  waitSeconds: number | null;
+}
 
 const HISTORY_LIMIT = 50;
 
@@ -25,8 +33,11 @@ interface AppState {
   phase: AppPhase;
   resume: Resume | null;
   result: OptimizationResult | null;
+  /** Signed token from /api/optimize authorizing this run's recruiter review (null when abuse controls are off). */
+  runToken: string | null;
   acceptedChanges: number[];
   error: string | null;
+  progress: OptimizeProgress;
   forceOnePage: boolean;
 
   // Flagship AI Recruiter Review — generated on demand when the review page
@@ -47,7 +58,8 @@ interface AppState {
   setJdText: (text: string) => void;
   setForceOnePage: (on: boolean) => void;
   startOptimizing: () => void;
-  setResults: (resume: Resume, result: OptimizationResult) => void;
+  setProgress: (p: Partial<OptimizeProgress>) => void;
+  setResults: (resume: Resume, result: OptimizationResult, runToken?: string | null) => void;
   setRecruiterReview: (review: RecruiterReview | null) => void;
   failOptimizing: (error: string) => void;
   toggleChange: (index: number) => void;
@@ -82,8 +94,10 @@ export const useAppStore = create<AppState>()(
   phase: "input",
   resume: null,
   result: null,
+  runToken: null,
   acceptedChanges: [],
   error: null,
+  progress: { stage: null, waitSeconds: null },
   forceOnePage: true,
   recruiterReview: null,
 
@@ -98,12 +112,15 @@ export const useAppStore = create<AppState>()(
     set({ resumeText: text, resumeFileName: fileName }),
   setJdText: (text) => set({ jdText: text }),
   setForceOnePage: (on) => set({ forceOnePage: on }),
-  startOptimizing: () => set({ phase: "optimizing", error: null }),
-  setResults: (resume, result) =>
+  startOptimizing: () =>
+    set({ phase: "optimizing", error: null, progress: { stage: null, waitSeconds: null } }),
+  setProgress: (p) => set((s) => ({ progress: { ...s.progress, ...p } })),
+  setResults: (resume, result, runToken = null) =>
     set({
       phase: "results",
       resume,
       result,
+      runToken,
       acceptedChanges: result.changes.map((_, i) => i),
       recruiterReview: null, // regenerated for each new run
       editedResume: null,
@@ -126,6 +143,7 @@ export const useAppStore = create<AppState>()(
       phase: "input",
       resume: null,
       result: null,
+      runToken: null,
       acceptedChanges: [],
       error: null,
       recruiterReview: null,
@@ -230,6 +248,7 @@ export const useAppStore = create<AppState>()(
         jdText: s.jdText,
         resume: s.resume,
         result: s.result,
+        runToken: s.runToken,
         acceptedChanges: s.acceptedChanges,
         forceOnePage: s.forceOnePage,
         recruiterReview: s.recruiterReview,

@@ -140,9 +140,12 @@ async function main() {
         `live route OK (${base}, verdict=${data.recruiterReview.verdict}, ${data.recruiterReview.scores.length} dims)`,
       );
     } else {
+      if (process.env.REQUIRE_LIVE) throw new Error(`live route returned ${res.status}`);
       console.log(`(live route returned ${res.status} — skipping live check)`);
     }
-  } catch {
+  } catch (e) {
+    // REQUIRE_LIVE (CI): a missing/failing server is a failure, not a skip.
+    if (process.env.REQUIRE_LIVE) throw e;
     console.log("(no dev server reachable — skipped live HTTP check)");
   }
 

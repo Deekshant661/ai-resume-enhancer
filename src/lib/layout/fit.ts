@@ -89,7 +89,8 @@ export function sanitizeForPdf(text: string): string {
   return text
     .replace(/[‘’ʼ]/g, "'")
     .replace(/[“”]/g, '"')
-    .replace(/[–—]/g, "-")
+    .replace(/[\u2010-\u2015\u2212]/g, "-") // hyphens/dashes incl. U+2011 the LLM favors
+    .replace(/[\u2000-\u200A\u202F]/g, " ")
     .replace(/•/g, "-")
     .replace(/…/g, "...")
     .replace(/[^\x20-\x7E\xA0-\xFF]/g, "");

@@ -17,6 +17,7 @@ Respond with ONLY a JSON object (no prose, no code fences) with exactly this sha
 Hard rules (factual preservation — NON-NEGOTIABLE):
 - NEVER invent or alter employers, job titles, dates, degrees, certifications, technologies, or experience the candidate does not have.
 - NEVER fabricate metrics. If a bullet would be stronger with a number, insert a bracketed placeholder like "[X%]" or "[N users]" and say in the rationale that the candidate must fill in the real figure.
+- NEVER state a number of years of experience (e.g. "2+ years") unless the resume explicitly states it. Do NOT copy years-of-experience requirements from the job description into the summary or bullets as if they were the candidate's own.
 - Rewrites may only rephrase, tighten, reorder, and surface existing facts using terminology from the job description where honest.
 
 Change rules:

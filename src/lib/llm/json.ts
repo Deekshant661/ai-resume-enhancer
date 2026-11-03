@@ -25,8 +25,9 @@ export async function completeJson<T>(
   providers?: LLMProvider[],
 ): Promise<T> {
   let feedback = "";
+  let lastIssue = "reply was not parseable JSON";
 
-  for (let attempt = 0; attempt < 2; attempt++) {
+  for (let attempt = 0; attempt < 3; attempt++) {
     const raw = await complete(
       feedback
         ? { ...opts, user: `${opts.user}\n\n${feedback}` }
@@ -38,6 +39,7 @@ export async function completeJson<T>(
     try {
       candidate = JSON.parse(extractJson(raw));
     } catch {
+      lastIssue = "reply was not parseable JSON";
       feedback =
         "IMPORTANT: Your previous reply was not valid JSON. Respond with ONLY a valid JSON object matching the required schema — no prose, no code fences.";
       continue;
@@ -46,11 +48,16 @@ export async function completeJson<T>(
     const parsed = schema.safeParse(candidate);
     if (parsed.success) return parsed.data;
 
+    // Paths + messages only (never values), so it's safe to surface.
+    lastIssue = parsed.error.issues
+      .slice(0, 3)
+      .map((i) => `${i.path.join(".")}: ${i.message}`)
+      .join("; ");
     feedback = `IMPORTANT: Your previous JSON did not match the required schema. Fix these issues and respond with ONLY the corrected JSON: ${parsed.error.issues
       .slice(0, 5)
       .map((i) => `${i.path.join(".")}: ${i.message}`)
       .join("; ")}`;
   }
 
-  throw new Error("LLM returned invalid JSON after retry");
+  throw new Error(`LLM returned invalid JSON after retries (${lastIssue})`);
 }

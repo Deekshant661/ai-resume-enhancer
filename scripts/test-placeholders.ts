@@ -96,7 +96,7 @@ async function main() {
 
   /* 4. Export is NEVER blocked and outputs clean text (live server check). */
   try {
-    const res = await fetch("http://localhost:3000/api/export", {
+    const res = await fetch(`${process.env.TEST_BASE_URL ?? "http://localhost:3000"}/api/export`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ format: "pdf", resume: dirty }),
@@ -115,6 +115,7 @@ async function main() {
     console.log("export unblocked; PDF text is clean with a realistic figure");
   } catch (e) {
     if (e instanceof TypeError) {
+      if (process.env.REQUIRE_LIVE) throw new Error("REQUIRE_LIVE set but no server reachable");
       console.log("(dev server not running — skipped live export check)");
     } else {
       throw e;

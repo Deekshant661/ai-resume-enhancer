@@ -6,6 +6,8 @@ export interface CompleteOptions {
   user: string;
   temperature?: number;
   maxTokens?: number;
+  /** Called before sleeping on a retryable failure (e.g. a 429 rate-limit wait). */
+  onWait?: (ms: number) => void;
 }
 
 export interface LLMProvider {
@@ -55,13 +57,15 @@ function suggestedRetryMs(res: Response, body: string): number | undefined {
 /* Groq (OpenAI-compatible chat completions, free tier)                */
 /* ------------------------------------------------------------------ */
 
+/** Configured Groq model (also checked by /api/health?deep=1). */
+export const groqModel = () => process.env.GROQ_MODEL ?? "openai/gpt-oss-20b";
+
 export class GroqProvider implements LLMProvider {
   readonly name = "groq";
 
   constructor(
     private readonly apiKey: string,
-    private readonly model = process.env.GROQ_MODEL ??
-      "llama-3.3-70b-versatile",
+    private readonly model = groqModel(),
   ) {}
 
   async complete(opts: CompleteOptions): Promise<string> {
@@ -77,6 +81,15 @@ export class GroqProvider implements LLMProvider {
           model: this.model,
           temperature: opts.temperature ?? 0.2,
           max_tokens: opts.maxTokens ?? 4096,
+          // Every prompt asks for a JSON object; JSON mode makes Groq reject
+          // malformed output server-side (gpt-oss-20b otherwise drops a
+          // bracket every so often, and retries repeat the same slip).
+          response_format: { type: "json_object" },
+          // gpt-oss models spend max_tokens on hidden reasoning first; keep it
+          // short so the JSON answer isn't truncated.
+          ...(this.model.startsWith("openai/gpt-oss")
+            ? { reasoning_effort: "low" }
+            : {}),
           messages: [
             { role: "system", content: opts.system },
             { role: "user", content: opts.user },
@@ -88,8 +101,17 @@ export class GroqProvider implements LLMProvider {
     if (!res.ok) {
       const retryable = res.status === 429 || res.status >= 500;
       const body = await res.text().catch(() => "");
+      // Surface the provider's reason (e.g. model_not_found) so config errors
+      // like a retired model aren't a mystery 404.
+      let detail = "";
+      try {
+        detail = (JSON.parse(body) as { error?: { message?: string } }).error
+          ?.message ?? "";
+      } catch {
+        /* non-JSON body */
+      }
       throw new LLMError(
-        `Groq request failed (${res.status})`,
+        `Groq request failed (${res.status})${detail ? `: ${detail.slice(0, 160)}` : ""}`,
         retryable,
         suggestedRetryMs(res, body),
         res.status,
@@ -213,6 +235,7 @@ export async function complete(
             Math.max(suggested + 250, BASE_BACKOFF_MS * 2 ** attempt),
             MAX_BACKOFF_MS,
           );
+          opts.onWait?.(backoff);
           await sleep(backoff);
         }
       }
