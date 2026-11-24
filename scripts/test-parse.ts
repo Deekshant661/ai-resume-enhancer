@@ -41,7 +41,11 @@ async function main() {
   });
   if (!pdfText.includes("Jane Doe") || !pdfText.includes("TypeScript"))
     throw new Error("PDF extraction missing expected content: " + pdfText.slice(0, 200));
-  console.log("PDF OK:", pdfText.length, "chars");
+  // Each drawn line must stay its own line (it used to collapse to one).
+  const pdfLines = pdfText.split("\n").filter(Boolean);
+  if (pdfLines.length < SAMPLE.length || !pdfLines.includes(SAMPLE[0]))
+    throw new Error(`PDF line breaks lost: ${pdfLines.length} lines for ${SAMPLE.length}`);
+  console.log("PDF OK:", pdfText.length, "chars,", pdfLines.length, "lines");
 
   const docxBuf = await makeDocx();
   const docxText = await extractResumeText({

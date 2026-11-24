@@ -20,3 +20,19 @@ export async function extractLinkText(doc: PdfDocLike): Promise<string> {
   }
   return urls.size ? `\n\nLinks: ${[...urls].join(" ")}` : "";
 }
+
+/**
+ * One page's text with its line breaks: pdf.js marks the last item of each
+ * line with `hasEOL`. Joining every item with spaces (as we used to) turned a
+ * whole page into one line, so headings and bullets blurred together.
+ */
+export function pageText(items: readonly object[]): string {
+  return items
+    .map((it) =>
+      "str" in it ? `${(it as { str: string }).str}${"hasEOL" in it && it.hasEOL ? "\n" : " "}` : "",
+    )
+    .join("")
+    .replace(/[ \t]+/g, " ")
+    .replace(/ ?\n ?/g, "\n")
+    .trim();
+}

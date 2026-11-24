@@ -2,7 +2,7 @@
 // browser and NEVER sent to our server; only the extracted text goes on to the
 // LLM step. Heavy libs are dynamically imported so they stay out of the
 // first-load bundle. Idea adapted from ats-screener (MIT, Sunny Patel).
-import { extractLinkText } from "./links";
+import { extractLinkText, pageText } from "./links";
 
 const MAX_BYTES = 5 * 1024 * 1024;
 const DOCX_MIME =
@@ -21,9 +21,7 @@ async function pdfText(buf: ArrayBuffer): Promise<string> {
     const pages: string[] = [];
     for (let i = 1; i <= doc.numPages; i++) {
       const content = await (await doc.getPage(i)).getTextContent();
-      pages.push(
-        content.items.map((it) => ("str" in it ? it.str : "")).join(" "),
-      );
+      pages.push(pageText(content.items));
     }
     return tidy(pages.join("\n\n")) + (await extractLinkText(doc));
   } finally {
