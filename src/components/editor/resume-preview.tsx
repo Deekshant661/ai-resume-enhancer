@@ -18,6 +18,7 @@ import {
   type LayoutItem,
 } from "@/lib/layout/fit";
 import type { SectionKey } from "@/lib/layout/sections";
+import { highlightSegments } from "@/lib/ats/keywords";
 import { findPlaceholderTokens } from "@/lib/placeholders";
 import type { Resume } from "@/lib/schema";
 import { useAppStore } from "@/store/app-store";
@@ -144,9 +145,12 @@ function getFonts(): Promise<Fonts> {
 export function ResumePreview({
   style,
   onOpenForm,
+  keywords,
 }: {
   style: FitStyle;
   onOpenForm: (section: SectionKey | "contact") => void;
+  /** Matched job keywords to highlight; undefined = highlighting off. */
+  keywords?: readonly string[];
 }) {
   const { editedResume, result, sectionOrder, setSectionOrder, updateEdited } =
     useAppStore();
@@ -220,6 +224,21 @@ export function ResumePreview({
     return null;
   };
 
+  // Background only: the mark must not change any measured metric (preview == export).
+  // Fixed colour because the paper stays white in dark mode.
+  const highlight = (text: string) =>
+    keywords?.length
+      ? highlightSegments(text, keywords).map((seg, j) =>
+          seg.hit ? (
+            <mark key={j} data-keyword style={{ background: "#d9f2e3", color: "inherit", padding: 0 }}>
+              {seg.text}
+            </mark>
+          ) : (
+            seg.text
+          ),
+        )
+      : text;
+
   const renderLines = (block: PBlock) =>
     block.items.map((item, i) =>
       item.kind === "rule" ? (
@@ -247,7 +266,7 @@ export function ResumePreview({
             color: "#1a1a1a",
           }}
         >
-          {item.text}
+          {block.source.startsWith("heading.") ? item.text : highlight(item.text)}
         </div>
       ),
     );

@@ -25,12 +25,14 @@ import { moveItem, SortableList, SortableRow } from "@/components/editor/sortabl
 import { ResumePreview } from "@/components/editor/resume-preview";
 import { ScoreDelta } from "@/components/editor/score-delta";
 import { FitBadge } from "@/components/fit-panel";
+import { jobKeywords } from "@/lib/ats/keywords";
 import { BASELINE_STYLE, fitToOnePage, type FitStyle } from "@/lib/layout/fit";
 import { DEFAULT_SECTION_ORDER, type SectionKey } from "@/lib/layout/sections";
 import type { Resume } from "@/lib/schema";
 import { useAppStore } from "@/store/app-store";
 import {
   FileDown,
+  Highlighter,
   Loader2,
   Minimize2,
   PencilLine,
@@ -159,6 +161,11 @@ export function ResumeEditor() {
       : "preview",
   );
   const [liveStyle, setLiveStyle] = useState<FitStyle>(BASELINE_STYLE);
+  const [showKeywords, setShowKeywords] = useState(true);
+  const keywords = useMemo(
+    () => (editedResume && jdText ? jobKeywords(editedResume, jdText) : null),
+    [editedResume, jdText],
+  );
 
   useEffect(() => {
     openEditor();
@@ -316,6 +323,17 @@ export function ResumeEditor() {
             </button>
           ))}
         </div>
+        {keywords && (
+          <Button
+            variant="ghost"
+            size="sm"
+            aria-pressed={showKeywords}
+            onClick={() => setShowKeywords((v) => !v)}
+            className={showKeywords ? "text-good" : undefined}
+          >
+            <Highlighter className="mr-1 h-3.5 w-3.5" /> Highlight keywords
+          </Button>
+        )}
         <Button variant="ghost" size="sm" disabled={past.length === 0} onClick={undo}>
           <Undo2 className="mr-1 h-3.5 w-3.5" /> Undo
         </Button>
@@ -364,10 +382,15 @@ export function ResumeEditor() {
         </div>
       )}
 
+      {view === "preview" && keywords && (
+        <KeywordStrip matched={keywords.matched} missing={keywords.missing} />
+      )}
+
       {view === "preview" && (
         <ResumePreview
           style={liveStyle}
           onOpenForm={() => setView("form")}
+          keywords={showKeywords ? keywords?.matched : undefined}
         />
       )}
 
@@ -470,5 +493,28 @@ export function ResumeEditor() {
         </DialogContent>
       </Dialog>
     </div>
+  );
+}
+
+const MAX_MISSING = 12;
+
+function KeywordStrip({ matched, missing }: { matched: string[]; missing: string[] }) {
+  const total = matched.length + missing.length;
+  if (total === 0) return null;
+  const extra = missing.length - MAX_MISSING;
+  return (
+    <p data-testid="keyword-strip" data-missing={missing.join("|")} className="border-b border-foreground/20 pb-2 text-sm">
+      Job keywords:{" "}
+      <span className={`num ${missing.length ? "text-warn" : "text-good"}`}>
+        {matched.length} of {total}
+      </span>{" "}
+      found
+      {missing.length > 0 && (
+        <span className="text-muted-foreground">
+          {" · "}Missing: {missing.slice(0, MAX_MISSING).join(", ")}
+          {extra > 0 && ` +${extra} more`}
+        </span>
+      )}
+    </p>
   );
 }
