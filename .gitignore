@@ -58,3 +58,6 @@ PROGRESS.md
 FEATURE_*.md
 ONE_PAGE_REFERENCE.md
 qa-artifacts/
+
+# e2e run output (screenshots, generated fixtures, exports)
+/e2e/.out/
