@@ -65,7 +65,7 @@ Set `LLM_PROVIDER=groq` (default) or `gemini` to choose the primary; the other b
 | `GEMINI_MODEL` | no | Override Gemini model (default `gemini-2.0-flash`) |
 | `UPSTASH_REDIS_REST_URL` / `UPSTASH_REDIS_REST_TOKEN` | no (set both) | Durable per-IP rate limit shared across serverless instances (free Upstash Redis). Without it the limiter is per instance. |
 | `TURNSTILE_SECRET_KEY` / `NEXT_PUBLIC_TURNSTILE_SITE_KEY` | no (set both) | Cloudflare Turnstile on the AI routes (free). The site key is baked in at build time, so redeploy after changing it. |
-| `TRUST_PROXY` | no | Set `1` only when your own reverse proxy sets `x-real-ip` (Docker/VPS). On Vercel it is automatic. Otherwise the limiter ignores `x-real-ip` so clients cannot rotate it. |
+| `TRUST_PROXY` | no | Set `1` when the app runs behind your own reverse proxy (Docker/VPS) that sets `x-real-ip` or appends `x-forwarded-for`. On Vercel it is automatic. Without it the limiter ignores all forwarding headers (clients could rotate them) and every visitor shares one rate-limit bucket. |
 | `HEALTH_TOKEN` | no | 16+ chars; unlocks config details and `?deep=1` on `/api/health` |
 | `ENABLE_HISTORY` | no (default off) | `true` enables optional Supabase run history |
 | `SUPABASE_URL` | only with history | Your Supabase project URL |

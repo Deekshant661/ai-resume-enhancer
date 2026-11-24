@@ -56,19 +56,20 @@ export function rateLimit(
  * Best-effort client IP. `x-real-ip` / `x-vercel-forwarded-for` are only
  * trustworthy when our platform sets them (Vercel, or a proxy you declare with
  * TRUST_PROXY=1); anywhere else a client can send them and get a fresh bucket
- * per request. Otherwise use the RIGHTMOST X-Forwarded-For entry (the one our
- * own proxy appended). The result is format-checked so it is safe as a store key.
+ * per request. Behind a declared proxy the RIGHTMOST X-Forwarded-For entry
+ * (the one that proxy appended) is the fallback. With no declared proxy every
+ * forwarding header is client-written, so all such requests share one
+ * "unknown" bucket: limits can't be dodged by rotating headers.
+ * The result is format-checked so it is safe as a store key.
  */
 export function clientIp(req: Request): string {
   const trusted = !!process.env.VERCEL || process.env.TRUST_PROXY === "1";
-  const candidates: (string | undefined)[] = [];
-  if (trusted) {
-    candidates.push(
-      req.headers.get("x-real-ip")?.split(",")[0],
-      req.headers.get("x-vercel-forwarded-for")?.split(",")[0],
-    );
-  }
-  candidates.push(req.headers.get("x-forwarded-for")?.split(",").pop());
+  if (!trusted) return "unknown";
+  const candidates = [
+    req.headers.get("x-real-ip")?.split(",")[0],
+    req.headers.get("x-vercel-forwarded-for")?.split(",")[0],
+    req.headers.get("x-forwarded-for")?.split(",").pop(),
+  ];
   for (const c of candidates) {
     const ip = c?.trim();
     if (ip && ip.length <= 45 && /^[0-9a-fA-F:.]+$/.test(ip)) return ip;

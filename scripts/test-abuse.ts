@@ -77,9 +77,11 @@ async function main() {
   const hdr = (h: Record<string, string>) => new Request("http://x", { headers: h });
   delete process.env.VERCEL; delete process.env.TRUST_PROXY;
   assert(clientIp(hdr({ "x-real-ip": "1.1.1.1" })) === "unknown", "x-real-ip NOT trusted off a known proxy (client could rotate it)");
-  assert(clientIp(hdr({ "x-forwarded-for": "evil, 7.7.7.7" })) === "7.7.7.7", "XFF fallback uses the rightmost (proxy-appended) entry");
-  assert(clientIp(hdr({ "x-forwarded-for": "not an ip!!" })) === "unknown", "malformed IP rejected (safe as a store key)");
+  // No declared proxy: the client writes the whole XFF header, so rotating it must not yield fresh buckets.
+  assert(clientIp(hdr({ "x-forwarded-for": "1.2.3.4" })) === clientIp(hdr({ "x-forwarded-for": "5.6.7.8" })), "XFF NOT trusted off a known proxy (rotation can't dodge limits)");
   process.env.TRUST_PROXY = "1";
+  assert(clientIp(hdr({ "x-forwarded-for": "evil, 7.7.7.7" })) === "7.7.7.7", "behind a declared proxy, XFF fallback uses the rightmost (proxy-appended) entry");
+  assert(clientIp(hdr({ "x-forwarded-for": "not an ip!!" })) === "unknown", "malformed IP rejected (safe as a store key)");
   assert(clientIp(hdr({ "x-real-ip": "5.5.5.5", "x-forwarded-for": "6.6.6.6, 7.7.7.7" })) === "5.5.5.5", "x-real-ip trusted when the proxy is declared");
   delete process.env.TRUST_PROXY; process.env.VERCEL = "1";
   assert(clientIp(hdr({ "x-real-ip": "5.5.5.5" })) === "5.5.5.5", "x-real-ip trusted on Vercel");
