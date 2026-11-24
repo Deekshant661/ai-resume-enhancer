@@ -9,6 +9,7 @@ import { DiffView } from "@/components/diff-view";
 import { EstimatesPanel } from "@/components/estimates-panel";
 import { FitAdjustmentsPanel, FitBadge } from "@/components/fit-panel";
 import { GapsPanel } from "@/components/gaps-panel";
+import { JobRequirements } from "@/components/job-requirements";
 import { PlatformScores } from "@/components/platform-scores";
 import { ReorderPanel } from "@/components/reorder-panel";
 import { ScoreRing } from "@/components/score-ring";
@@ -170,6 +171,20 @@ function AnalysisContent() {
           </>
         )}
 
+        {resume && (
+          <section aria-labelledby="job-requirements">
+            <h2 id="job-requirements" className="text-2xl font-semibold">
+              Job requirements
+            </h2>
+            <p className="mb-4 mt-1 max-w-2xl text-sm text-muted-foreground">
+              The hard requirements in the posting next to what your resume
+              shows. Read straight from the job text; anything it doesn&apos;t
+              state is left blank, never guessed.
+            </p>
+            <JobRequirements resume={resume} jd={jdText} />
+          </section>
+        )}
+
         <section>
           <div className="flex flex-wrap items-center gap-3">
             <h2 className="text-2xl font-semibold">ATS and keyword details</h2>
@@ -209,6 +224,7 @@ function AnalysisContent() {
             <PlatformScores resume={resume} jd={jdText} />
           </section>
         )}
+
 
         <section className="space-y-5">
           <div>

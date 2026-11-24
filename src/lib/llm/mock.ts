@@ -30,6 +30,17 @@ function mockParseResume(raw: string): Resume {
         .map((s) => s.trim())
         .filter(Boolean)
     : [];
+  // First "Jan 2020 – Present"-style range, and a "City, ST" part of the header.
+  const dates = text.match(
+    /\b((?:[A-Z][a-z]{2,8}\.? )?(?:19|20)\d{2})\s*[-–—]\s*((?:[A-Z][a-z]{2,8}\.? )?(?:19|20)\d{2}|Present|Current)\b/,
+  );
+  const location =
+    lines
+      .slice(0, 3)
+      .join(" | ")
+      .split(/[|•·]/)
+      .map((s) => s.trim())
+      .find((s) => /^[A-Z][A-Za-z .]+, [A-Z][A-Za-z ]+$/.test(s)) ?? "";
   const bullets = lines
     .filter((l) => /^[-•*]/.test(l.trim()))
     .map((l) => l.replace(/^[-•*]\s*/, "").trim());
@@ -39,7 +50,7 @@ function mockParseResume(raw: string): Resume {
       name: lines[0]?.replace(/[—|].*$/, "").trim() ?? "",
       email,
       phone,
-      location: "",
+      location,
       linkedin: text.match(/linkedin\.com\/\S+/i)?.[0] ?? "",
       website: "",
     },
@@ -48,13 +59,15 @@ function mockParseResume(raw: string): Resume {
       lines.slice(1, 3).join(" ").slice(0, 200),
     experience: [
       {
+        // Dates live in startDate/endDate; don't repeat them in the header.
         company:
-          extractSection(lines, /^(experience|employment|work history)/i)[0] ??
-          "See resume text",
+          extractSection(lines, /^(experience|employment|work history)/i)[0]
+            ?.replace(dates?.[0] ?? "\u0000", "")
+            .replace(/[\s|,–—-]+$/, "") || "See resume text",
         title: "",
         location: "",
-        startDate: "",
-        endDate: "",
+        startDate: dates?.[1] ?? "",
+        endDate: dates?.[2] ?? "",
         bullets: bullets.length ? bullets : lines.slice(0, 3),
       },
     ],
