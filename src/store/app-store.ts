@@ -1,7 +1,8 @@
 import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
 import { applyOptimizations } from "@/lib/apply";
-import { DEFAULT_SECTION_ORDER, type SectionKey } from "@/lib/layout/sections";
+import { DEFAULT_SECTION_ORDER, normalizeSectionOrder, type SectionKey } from "@/lib/layout/sections";
+import type { Project } from "@/lib/project";
 import type {
   FitReport,
   OptimizationResult,
@@ -72,6 +73,8 @@ interface AppState {
   redo: () => void;
   resetToAi: () => void;
   setEditorFit: (report: FitReport | null) => void;
+  /** Replace the whole run with a validated project file (see lib/project.ts). */
+  loadProject: (p: Project) => void;
 }
 
 // sessionStorage keeps a run alive across refreshes/page navigation but dies
@@ -234,6 +237,27 @@ export const useAppStore = create<AppState>()(
     }),
 
       setEditorFit: (report) => set({ editorFit: report }),
+
+      loadProject: (p) =>
+        set({
+          phase: "results",
+          error: null,
+          runToken: null, // never saved; a recruiter review re-run needs a fresh analysis
+          resumeText: p.resumeText,
+          resumeFileName: p.resumeFileName,
+          jdText: p.jdText,
+          resume: p.resume,
+          result: p.result,
+          acceptedChanges: p.acceptedChanges,
+          forceOnePage: p.forceOnePage,
+          recruiterReview: p.recruiterReview,
+          editedResume: p.editedResume,
+          aiResume: p.aiResume,
+          sectionOrder: normalizeSectionOrder(p.sectionOrder),
+          editorFit: p.editorFit,
+          past: [],
+          future: [],
+        }),
     }),
     {
       name: "resume-copilot",

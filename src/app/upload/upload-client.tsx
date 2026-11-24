@@ -17,6 +17,7 @@ import { readOptimizeStream } from "@/lib/optimize-stream";
 import { Turnstile } from "@/components/turnstile";
 import { useState } from "react";
 import { toast } from "sonner";
+import { OpenProjectButton } from "@/components/project-file";
 
 const MIN_RESUME_CHARS = 80;
 const MIN_JD_CHARS = 50;
@@ -98,6 +99,10 @@ export function UploadClient() {
           Add both and we&apos;ll score the match, find the gaps, and draft the
           rewrites. Analysis takes about a minute.
         </p>
+        <div className="mt-4 flex items-center gap-3 text-sm text-muted-foreground">
+          <OpenProjectButton />
+          <span>Continue a project you saved earlier.</span>
+        </div>
       </header>
 
       <div className="grid gap-6 md:grid-cols-2">

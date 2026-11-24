@@ -11,6 +11,7 @@ import { FitAdjustmentsPanel, FitBadge } from "@/components/fit-panel";
 import { GapsPanel } from "@/components/gaps-panel";
 import { JobRequirements } from "@/components/job-requirements";
 import { CompareJobs } from "@/components/compare-jobs";
+import { SaveProjectButton } from "@/components/project-file";
 import { PlatformScores } from "@/components/platform-scores";
 import { ReorderPanel } from "@/components/reorder-panel";
 import { ScoreRing } from "@/components/score-ring";
@@ -104,7 +105,8 @@ function AnalysisContent() {
             get shortlisted for this job, and exactly what to fix.
           </p>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <SaveProjectButton variant="ghost" />
           <Button variant="ghost" onClick={startOver}>
             <RotateCcw className="mr-2 h-4 w-4" />
             Start over

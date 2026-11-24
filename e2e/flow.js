@@ -33,7 +33,7 @@ async (page) => {
   // 1. Upload a real file + paste the JD.
   await page.goto(`${C.base}/upload`);
   await say("Step 1: Upload page. We upload a real PDF resume and paste a job description.");
-  await page.setInputFiles("input[type=file]", C.file);
+  await page.setInputFiles("input[type=file]:not([data-testid=open-project-input])", C.file);
   await page.getByPlaceholder("Paste the full job description here…").fill(C.jd);
   await enabled("Optimize my resume").waitFor({ timeout: 30000 });
   await say("Resume parsed in the browser. Clicking 'Optimize my resume'.");
@@ -105,6 +105,41 @@ async (page) => {
     ]);
     await dl.saveAs(`${C.out}/${C.name}-export.${fmt}`);
   }
+
+  // 4. Feature 4: save the project, start a fresh session, open it again.
+  // A real edit first, so the reopened editor must show it.
+  await page.getByRole("button", { name: "form", exact: true }).click();
+  const summaryBox = page.locator("textarea").first();
+  await summaryBox.fill("Saved-project check: frontend engineer who ships accessible React apps.");
+  await page.getByRole("button", { name: "preview", exact: true }).click();
+  await say("Feature 4 (new): Save project. Edited the summary, now downloading the whole run as a JSON file.", page.getByRole("button", { name: "Save project" }));
+  const [proj] = await Promise.all([
+    page.waitForEvent("download", { timeout: 15000 }),
+    page.getByRole("button", { name: "Save project" }).click(),
+  ]);
+  await proj.saveAs(`${C.out}/${C.name}-project.json`);
+  await page.evaluate(() => sessionStorage.clear());
+  await page.goto(`${C.base}/upload`);
+  await say("Fresh session: everything cleared. Opening a file that is NOT a project first - it must be rejected.", page.getByRole("button", { name: "Open saved project" }));
+  await page.setInputFiles("[data-testid=open-project-input]", C.badProject);
+  const bad = page.getByText("isn't a Resume Copilot project");
+  await bad.first().waitFor({ timeout: 5000 }).catch(() => {});
+  check(await bad.first().isVisible().catch(() => false), "bad project file not rejected");
+  check(page.url().endsWith("/upload"), "bad project file navigated away");
+  await say("Rejected with a clear message. Now opening the saved project.");
+  await page.setInputFiles("[data-testid=open-project-input]", `${C.out}/${C.name}-project.json`);
+  await page.waitForURL("**/editor", { timeout: 15000 }).catch(() => failures.push("opening the project did not reach the editor"));
+  await page.getByRole("button", { name: "preview", exact: true }).click(); // mobile opens in form view
+  check(
+    await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1),
+    "editor scrolls horizontally",
+  );
+  const preview = page.getByText("Saved-project check: frontend engineer", { exact: false }).first();
+  await preview.waitFor({ timeout: 10000 }).catch(() => {});
+  check(await preview.isVisible().catch(() => false), "reopened project lost the edited summary");
+  check((await page.locator("[data-testid=keyword-strip]").getAttribute("data-missing").catch(() => "")) === missingAttr, "keywords differ after reopening");
+  await say("Back in the editor with the edited summary and the same keywords - the run was restored.", preview);
+  await page.screenshot({ path: `${C.out}/${C.name}-reopened.png` });
 
   await say(failures.length ? "Checks FAILED: " + failures.join("; ") : "All checks passed. End of workflow.");
   return JSON.stringify({ failures, errors });

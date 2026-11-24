@@ -12,6 +12,7 @@ import path from "node:path";
 import { Document, Packer, Paragraph } from "docx";
 import { PDFDocument, StandardFonts } from "pdf-lib";
 import { extractResumeText } from "../src/lib/parse";
+import { parseProject } from "../src/lib/project";
 
 const ROOT = path.resolve(__dirname, "..");
 const OUT = path.join(ROOT, "e2e", ".out");
@@ -109,7 +110,7 @@ async function runScenario(base: string, s: Scenario): Promise<string[]> {
   const session = `e2e-${s.name}`;
   const flow = fs
     .readFileSync(path.join(ROOT, "e2e", "flow.js"), "utf8")
-    .replace("__CONFIG__", () => JSON.stringify({ ...s, base, out: OUT.replace(/\\/g, "/"), jd: JD }));
+    .replace("__CONFIG__", () => JSON.stringify({ ...s, base, out: OUT.replace(/\\/g, "/"), jd: JD, badProject: path.join(OUT, "not-a-project.json").replace(/\\/g, "/") }));
   const flowFile = path.join(OUT, `${s.name}-flow.js`);
   fs.writeFileSync(flowFile, flow);
 
@@ -149,6 +150,15 @@ async function runScenario(base: string, s: Scenario): Promise<string[]> {
       if (pages !== 1) problems.push(`pdf export is ${pages} pages, expected 1`);
     }
   }
+  // The saved project must open cleanly and never contain the run token.
+  const projFile = path.join(OUT, `${s.name}-project.json`);
+  if (!fs.existsSync(projFile)) problems.push("no project file saved");
+  else {
+    const text = fs.readFileSync(projFile, "utf8");
+    const opened = parseProject(text);
+    if (!opened.ok) problems.push(`saved project does not open: ${opened.error}`);
+    if (/runToken/.test(text)) problems.push("saved project contains the run token");
+  }
   return problems;
 }
 
@@ -160,6 +170,7 @@ async function main() {
   const docx = path.join(OUT, "resume.docx");
   await makePdf(pdf, `Jan ${year - 4}`);
   await makeDocx(docx, `Mar ${year - 7}`);
+  fs.writeFileSync(path.join(OUT, "not-a-project.json"), JSON.stringify({ hello: "world" }));
 
   const common = ["5+ years", "Senior", "$150,000 – $185,000 per year", "Hybrid", "Austin, TX", "Same area"];
   const scenarios: Scenario[] = [

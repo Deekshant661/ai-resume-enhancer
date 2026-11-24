@@ -43,6 +43,7 @@ import {
   Undo2,
 } from "lucide-react";
 import { toast } from "sonner";
+import { SaveProjectButton } from "@/components/project-file";
 
 const SECTION_LABEL: Record<SectionKey, string> = {
   summary: "Professional Summary",
@@ -352,7 +353,7 @@ export function ResumeEditor() {
           Re-fit to one page
         </Button>
         </div>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           {(["pdf", "docx"] as const).map((format) => (
             <Button
               key={format}
@@ -369,6 +370,7 @@ export function ResumeEditor() {
               Export {format.toUpperCase()}
             </Button>
           ))}
+          <SaveProjectButton />
         </div>
       </div>
 
