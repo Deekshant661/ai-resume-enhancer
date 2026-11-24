@@ -34,7 +34,32 @@ async (page) => {
   await page.goto(`${C.base}/upload`);
   await say("Step 1: Upload page. We upload a real PDF resume and paste a job description.");
   await page.setInputFiles("input[type=file]:not([data-testid=open-project-input])", C.file);
-  await page.getByPlaceholder("Paste the full job description here…").fill(C.jd);
+  // P2.1 job import: an unsupported link is refused; a real ATS link fills the box.
+  const jobLink = page.getByLabel("Job link");
+  const jdBox = page.getByPlaceholder("Paste the full job description here…");
+  await say("Job import (new): paste a job link instead of the text. First, a site that isn't supported.", jobLink);
+  await jobLink.fill("https://www.example.com/careers/123");
+  await page.getByRole("button", { name: "Import", exact: true }).click();
+  const importErr = page.getByRole("alert").filter({ hasText: "Greenhouse, Lever and Ashby" });
+  await importErr.waitFor({ timeout: 10000 }).catch(() => {});
+  check(await importErr.isVisible().catch(() => false), "unsupported job link not refused");
+  // The browser logs the expected 400 as a console error; drop only that one.
+  for (let i = errors.length - 1; i >= 0; i--) if (/status of 400/.test(errors[i])) errors.splice(i, 1);
+  await say("Refused with a clear message. Now a real, live Greenhouse job link.", importErr);
+  if (C.importUrl) {
+    await jobLink.fill(C.importUrl);
+    await page.getByRole("button", { name: "Import", exact: true }).click();
+    await page.waitForFunction(
+      (t) => (document.querySelector('textarea[placeholder^="Paste the full job"]')?.value ?? "").startsWith(t),
+      C.importTitle,
+      { timeout: 20000 },
+    ).catch(() => failures.push("job import did not fill the description"));
+    const imported = await jdBox.inputValue();
+    check(imported.includes("Company: ") && imported.length > 200 && !/<[a-z]/i.test(imported), "imported description malformed");
+    await say("Imported: title, company, location and the full description, as plain text.", jdBox);
+  }
+  await jdBox.fill(C.jd);
+  await say("For the rest of this run we use our test job description.", jdBox);
   await enabled("Optimize my resume").waitFor({ timeout: 30000 });
   await say("Resume parsed in the browser. Clicking 'Optimize my resume'.");
   await shot("upload");

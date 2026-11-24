@@ -106,11 +106,24 @@ interface Scenario {
   expectRequirements: string[];
 }
 
+// A live Greenhouse posting for the import step (picked now, since postings close).
+// Empty when offline: the flow then checks only the refusal path.
+let liveJob: { importUrl?: string; importTitle?: string } = {};
+async function pickLiveJob() {
+  try {
+    const res = await fetch("https://boards-api.greenhouse.io/v1/boards/gitlab/jobs", { signal: AbortSignal.timeout(10_000) });
+    const { jobs } = (await res.json()) as { jobs: { absolute_url: string; title: string }[] };
+    liveJob = { importUrl: jobs[0].absolute_url, importTitle: jobs[0].title.replace(/\s+/g, " ").trim() };
+  } catch {
+    console.log("offline: skipping the live job import step");
+  }
+}
+
 async function runScenario(base: string, s: Scenario): Promise<string[]> {
   const session = `e2e-${s.name}`;
   const flow = fs
     .readFileSync(path.join(ROOT, "e2e", "flow.js"), "utf8")
-    .replace("__CONFIG__", () => JSON.stringify({ ...s, base, out: OUT.replace(/\\/g, "/"), jd: JD, badProject: path.join(OUT, "not-a-project.json").replace(/\\/g, "/") }));
+    .replace("__CONFIG__", () => JSON.stringify({ ...s, base, out: OUT.replace(/\\/g, "/"), jd: JD, ...liveJob, badProject: path.join(OUT, "not-a-project.json").replace(/\\/g, "/") }));
   const flowFile = path.join(OUT, `${s.name}-flow.js`);
   fs.writeFileSync(flowFile, flow);
 
@@ -185,6 +198,7 @@ async function main() {
     },
   ];
 
+  await pickLiveJob();
   const { base, proc } = await startServer();
   let failed = false;
   try {

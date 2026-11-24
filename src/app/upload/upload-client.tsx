@@ -18,6 +18,7 @@ import { Turnstile } from "@/components/turnstile";
 import { useState } from "react";
 import { toast } from "sonner";
 import { OpenProjectButton } from "@/components/project-file";
+import { JobImport } from "@/components/job-import";
 
 const MIN_RESUME_CHARS = 80;
 const MIN_JD_CHARS = 50;
@@ -119,9 +120,10 @@ export function UploadClient() {
         <Card>
           <CardHeader>
             <CardTitle>The job description</CardTitle>
-            <CardDescription>Paste the posting you&apos;re applying to</CardDescription>
+            <CardDescription>Import it from a job link, or paste the posting</CardDescription>
           </CardHeader>
           <CardContent>
+            <JobImport onImport={setJdText} />
             <Textarea
               value={jdText}
               onChange={(e) => setJdText(e.target.value)}
