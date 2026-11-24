@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Loader2, MessagesSquare } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { fetchOnDemand } from "@/lib/on-demand";
 import { InterviewPrepSchema, type InterviewQuestion, type Resume } from "@/lib/schema";
 import { useAppStore } from "@/store/app-store";
 
@@ -22,14 +23,9 @@ export function InterviewPrep({ resume, jd }: { resume: Resume; jd: string }) {
   const generate = async () => {
     setBusy(true);
     try {
-      const res = await fetch("/api/interview-prep", {
-        method: "POST",
-        headers: { "content-type": "application/json", ...(runToken ? { "x-run-token": runToken } : {}) },
-        body: JSON.stringify({ resume, jobDescription: jd }),
-      });
-      const data = await res.json().catch(() => null);
-      if (!res.ok) throw new Error(data?.error ?? "Interview prep failed.");
-      setInterviewPrep(InterviewPrepSchema.parse(data.prep));
+      setInterviewPrep(
+        await fetchOnDemand("/api/interview-prep", InterviewPrepSchema, { resume, jobDescription: jd }, runToken),
+      );
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Interview prep failed.");
     } finally {

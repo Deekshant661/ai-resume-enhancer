@@ -3,7 +3,7 @@
 // derived from the actual input text — useful for demos and local testing.
 import { jobKeywords } from "@/lib/ats/keywords";
 import { tokenize } from "@/lib/ats/score";
-import type { InterviewPrep, Resume } from "@/lib/schema";
+import type { InterviewPrep, Outreach, Resume } from "@/lib/schema";
 import type { CompleteOptions, LLMProvider } from "./provider";
 
 function extractSection(lines: string[], header: RegExp): string[] {
@@ -297,9 +297,30 @@ function mockRecruiterReview(user: string) {
   };
 }
 
+/** Resume + JD from the shared "RESUME (structured JSON) / JOB DESCRIPTION" user format. */
+function resumeAndJd(user: string): { resume: Resume; jd: string } {
+  return {
+    jd: user.match(/JOB DESCRIPTION:\n---\n([\s\S]*?)\n---/)?.[1] ?? "",
+    resume: JSON.parse(user.match(/RESUME \(structured JSON\):\n([\s\S]*?)\n\nJOB/)?.[1] ?? "{}") as Resume,
+  };
+}
+
+function mockOutreach(user: string): Outreach {
+  const { resume, jd } = resumeAndJd(user);
+  const role = jd.split("\n").find((l) => l.trim())?.trim() ?? "this role";
+  const job = resume.experience?.[0];
+  const skills = jobKeywords(resume, jd).matched.slice(0, 3).join(", ");
+  const at = [job?.title, job?.company].filter(Boolean).join(" at ") || "an engineer";
+  const proof = job?.bullets?.[0] ?? "";
+  return {
+    linkedinNote: `Hi, I'm applying for the ${role} role. I'm ${at}, working with ${skills}. Would be glad to connect. (mock)`,
+    emailSubject: `${role}: ${resume.contact?.name ?? "application"} (mock)`,
+    emailBody: `Hi,\n\nI'm applying for the ${role} role. I'm currently ${at}, where I work with ${skills}.${proof ? ` Most recently: ${proof}.` : ""}\n\nWould you be open to a short chat, or could you point me to the right person?\n\nThanks,\n${resume.contact?.name ?? ""}\n(mock)`,
+  };
+}
+
 function mockInterviewPrep(user: string): InterviewPrep {
-  const jd = user.match(/JOB DESCRIPTION:\n---\n([\s\S]*?)\n---/)?.[1] ?? "";
-  const resume = JSON.parse(user.match(/RESUME \(structured JSON\):\n([\s\S]*?)\n\nJOB/)?.[1] ?? "{}") as Resume;
+  const { resume, jd } = resumeAndJd(user);
   const { matched, missing } = jobKeywords(resume, jd);
   const role = jd.split("\n").find((l) => l.trim())?.trim() ?? "this role";
   const job = resume.experience?.[0];
@@ -358,6 +379,8 @@ export class MockLLMProvider implements LLMProvider {
       return JSON.stringify(mockParseResume(opts.user));
     // Check the recruiter review BEFORE the "ATS" branch — its prompt mentions
     // ATS but must not be routed to the score mock.
+    if (opts.system.includes("outreach writer"))
+      return JSON.stringify(mockOutreach(opts.user));
     if (opts.system.includes("interview coach"))
       return JSON.stringify(mockInterviewPrep(opts.user));
     if (opts.system.includes("senior hiring manager"))

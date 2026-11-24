@@ -250,6 +250,19 @@ export const InterviewPrepSchema = z.object({
 });
 
 /* ------------------------------------------------------------------ */
+/* Outreach: a LinkedIn note and a short email to the hiring team      */
+/* ------------------------------------------------------------------ */
+
+/** LinkedIn caps connection-request notes at 300 characters. */
+export const LINKEDIN_NOTE_MAX = 300;
+
+export const OutreachSchema = z.object({
+  linkedinNote: z.string().min(1),
+  emailSubject: z.string().min(1).max(150),
+  emailBody: z.string().min(1).max(3000),
+});
+
+/* ------------------------------------------------------------------ */
 /* Inferred types                                                      */
 /* ------------------------------------------------------------------ */
 
@@ -279,4 +292,5 @@ export type RecruiterSection = z.infer<typeof RecruiterSectionSchema>;
 export type RecruiterReview = z.infer<typeof RecruiterReviewSchema>;
 export type InterviewQuestion = z.infer<typeof InterviewQuestionSchema>;
 export type InterviewPrep = z.infer<typeof InterviewPrepSchema>;
+export type Outreach = z.infer<typeof OutreachSchema>;
 export type RecruiterVerdictValue = z.infer<typeof RecruiterVerdict>;

@@ -13,6 +13,7 @@ import { JobRequirements } from "@/components/job-requirements";
 import { CompareJobs } from "@/components/compare-jobs";
 import { SaveProjectButton } from "@/components/project-file";
 import { InterviewPrep } from "@/components/interview-prep";
+import { Outreach } from "@/components/outreach";
 import { PlatformScores } from "@/components/platform-scores";
 import { ReorderPanel } from "@/components/reorder-panel";
 import { ScoreRing } from "@/components/score-ring";
@@ -240,6 +241,20 @@ function AnalysisContent() {
               don&apos;t have, it helps you answer honestly.
             </p>
             <InterviewPrep resume={resume} jd={jdText} />
+          </section>
+        )}
+
+        {resume && (
+          <section aria-labelledby="outreach">
+            <h2 id="outreach" className="text-2xl font-semibold">
+              Reach out
+            </h2>
+            <p className="mb-4 mt-1 max-w-2xl text-sm text-muted-foreground">
+              A LinkedIn note and a short email to the recruiter or hiring
+              manager, using only what your resume shows. Read them before you
+              send.
+            </p>
+            <Outreach resume={resume} jd={jdText} />
           </section>
         )}
 

@@ -94,6 +94,18 @@ async (page) => {
   const prepText = await prepSection.innerText();
   check(/gap to prepare for/i.test(prepText) && prepText.includes("Playwright"), "gap question about Playwright missing"); // label is CSS-uppercased
   await say("8 questions: technical, experience, behavioral, and one gap (Playwright) with honest talking points.", prepList.last());
+  // P2.3 outreach: one on-demand AI call (mock in tests).
+  const reach = page.locator('section[aria-labelledby="outreach"]');
+  await say("Reach out (new): a LinkedIn note and a short email to the hiring team.", reach);
+  await reach.getByRole("button", { name: "Write outreach messages" }).click();
+  const reachOut = reach.locator("[data-testid=outreach]");
+  await reachOut.waitFor({ timeout: 30000 }).catch(() => {});
+  const reachText = await reachOut.innerText().catch(() => "");
+  const count = Number(reachText.match(/(\d+) \/ 300 characters/)?.[1] ?? 999);
+  check(count <= 300, `LinkedIn note over 300 characters: ${count}`);
+  check(reachText.includes("Senior Frontend Engineer") && reachText.includes("Acme Corp"), "outreach does not name the role and employer");
+  check(!/[[\]]/.test(reachText), "outreach contains a placeholder");
+  await say(`LinkedIn note within the 300-character limit (${count}), and an email signed with the candidate's name.`, reachOut);
   // Compare jobs: a data-engineering posting must rank below the current job.
   const cmp = page.locator('section[aria-labelledby="compare-jobs"]');
   await cmp.locator("textarea").first().fill("Data Engineer\nExperience with Spark, Scala, Airflow and Snowflake.");

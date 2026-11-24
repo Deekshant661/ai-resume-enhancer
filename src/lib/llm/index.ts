@@ -1,6 +1,8 @@
 import {
   CoverLetterResultSchema,
   InterviewPrepSchema,
+  LINKEDIN_NOTE_MAX,
+  OutreachSchema,
   RecruiterReviewSchema,
   ResumeSchema,
   RewriteResultSchema,
@@ -8,6 +10,7 @@ import {
   type CoverLetterResult,
   type Gap,
   type InterviewPrep,
+  type Outreach,
   type RecruiterReview,
   type Resume,
   type RewriteResult,
@@ -17,6 +20,7 @@ import { completeJson } from "./json";
 import type { LLMProvider } from "./provider";
 import { COVER_LETTER_SYSTEM, coverLetterUser } from "./prompts/cover-letter";
 import { INTERVIEW_PREP_SYSTEM, interviewPrepUser } from "./prompts/interview-prep";
+import { OUTREACH_SYSTEM, outreachUser } from "./prompts/outreach";
 import { PARSE_RESUME_SYSTEM, parseResumeUser } from "./prompts/parse-resume";
 import {
   RECRUITER_REVIEW_SYSTEM,
@@ -41,6 +45,7 @@ export interface LLMHooks {
 const MAX_TOKENS = {
   score: 900,
   cover: 800,
+  outreach: 700, // ~300 tokens of output, ~2x headroom (not yet measured live)
   interview: 1800, // 8 questions x ~120 tokens, ~2x headroom (not yet measured live)
 } as const;
 
@@ -126,6 +131,34 @@ export async function llmCoverLetter(
     },
     providers,
   );
+}
+
+/** Fit a note to LinkedIn's limit: cut at the last sentence end, else the last word. */
+export function clampNote(note: string, max = LINKEDIN_NOTE_MAX): string {
+  const s = note.trim();
+  if (s.length <= max) return s;
+  const head = s.slice(0, max);
+  const sentence = Math.max(head.lastIndexOf(". "), head.lastIndexOf("! "), head.lastIndexOf("? "));
+  if (sentence > max / 2) return head.slice(0, sentence + 1);
+  return head.slice(0, head.lastIndexOf(" ", max - 2)).replace(/[,;:\s]+$/, "") + "…";
+}
+
+export async function llmOutreach(
+  resume: Resume,
+  jdText: string,
+  providers?: LLMProvider[],
+): Promise<Outreach> {
+  const out = await completeJson(
+    OutreachSchema,
+    {
+      system: OUTREACH_SYSTEM,
+      user: outreachUser(JSON.stringify(resume), jdText),
+      temperature: 0.5,
+      maxTokens: MAX_TOKENS.outreach,
+    },
+    providers,
+  );
+  return { ...out, linkedinNote: clampNote(out.linkedinNote) };
 }
 
 export async function llmInterviewPrep(

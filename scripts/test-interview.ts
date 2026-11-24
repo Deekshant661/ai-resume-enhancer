@@ -77,7 +77,7 @@ async function main() {
       fetch(`${base}/api/interview-prep`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body), signal: AbortSignal.timeout(30_000) });
     const res = await post({ resume: RESUME, jobDescription: JD });
     if (!res.ok) throw new Error(`live route returned ${res.status}`);
-    assert(InterviewPrepSchema.parse((await res.json()).prep).questions.length === 8, "live route returns 8 questions");
+    assert(InterviewPrepSchema.parse((await res.json()).result).questions.length === 8, "live route returns 8 questions");
     assert((await post({ resume: RESUME, jobDescription: "short" })).status === 400, "live route validates the JD");
     assert((await post({ jobDescription: JD })).status === 400, "live route validates the resume");
     console.log(`live route OK (${base})`);

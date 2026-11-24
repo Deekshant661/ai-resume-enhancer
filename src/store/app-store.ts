@@ -6,6 +6,7 @@ import type { Project } from "@/lib/project";
 import type {
   FitReport,
   InterviewPrep,
+  Outreach,
   OptimizationResult,
   RecruiterReview,
   Resume,
@@ -47,6 +48,8 @@ interface AppState {
   recruiterReview: RecruiterReview | null;
   /** Interview questions, generated on demand from /analysis (one LLM call). */
   interviewPrep: InterviewPrep | null;
+  /** LinkedIn note + email, generated on demand from /analysis. */
+  outreach: Outreach | null;
 
   // Phase 11 editor state. `editedResume` is the working copy; `aiResume` is
   // the AI-optimized snapshot taken when the editor was opened (for reset +
@@ -66,6 +69,7 @@ interface AppState {
   setResults: (resume: Resume, result: OptimizationResult, runToken?: string | null) => void;
   setRecruiterReview: (review: RecruiterReview | null) => void;
   setInterviewPrep: (prep: InterviewPrep | null) => void;
+  setOutreach: (outreach: Outreach | null) => void;
   failOptimizing: (error: string) => void;
   toggleChange: (index: number) => void;
   reset: () => void;
@@ -108,6 +112,7 @@ export const useAppStore = create<AppState>()(
   forceOnePage: true,
   recruiterReview: null,
   interviewPrep: null,
+  outreach: null,
 
   editedResume: null,
   aiResume: null,
@@ -132,6 +137,7 @@ export const useAppStore = create<AppState>()(
       acceptedChanges: result.changes.map((_, i) => i),
       recruiterReview: null, // regenerated for each new run
       interviewPrep: null,
+      outreach: null,
       editedResume: null,
       aiResume: null,
       sectionOrder: [...DEFAULT_SECTION_ORDER],
@@ -141,6 +147,7 @@ export const useAppStore = create<AppState>()(
     }),
   setRecruiterReview: (review) => set({ recruiterReview: review }),
   setInterviewPrep: (prep) => set({ interviewPrep: prep }),
+  setOutreach: (outreach) => set({ outreach }),
   failOptimizing: (error) => set({ phase: "input", error }),
   toggleChange: (index) =>
     set((s) => ({
@@ -158,6 +165,7 @@ export const useAppStore = create<AppState>()(
       error: null,
       recruiterReview: null,
       interviewPrep: null,
+      outreach: null,
       editedResume: null,
       aiResume: null,
       sectionOrder: [...DEFAULT_SECTION_ORDER],
@@ -260,6 +268,7 @@ export const useAppStore = create<AppState>()(
           forceOnePage: p.forceOnePage,
           recruiterReview: p.recruiterReview,
           interviewPrep: null, // not part of the project file
+          outreach: null,
           editedResume: p.editedResume,
           aiResume: p.aiResume,
           sectionOrder: normalizeSectionOrder(p.sectionOrder),
@@ -286,6 +295,7 @@ export const useAppStore = create<AppState>()(
         forceOnePage: s.forceOnePage,
         recruiterReview: s.recruiterReview,
         interviewPrep: s.interviewPrep,
+        outreach: s.outreach,
         editedResume: s.editedResume,
         aiResume: s.aiResume,
         sectionOrder: s.sectionOrder,
