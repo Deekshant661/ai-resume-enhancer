@@ -10,6 +10,7 @@ import { EstimatesPanel } from "@/components/estimates-panel";
 import { FitAdjustmentsPanel, FitBadge } from "@/components/fit-panel";
 import { GapsPanel } from "@/components/gaps-panel";
 import { JobRequirements } from "@/components/job-requirements";
+import { CompareJobs } from "@/components/compare-jobs";
 import { PlatformScores } from "@/components/platform-scores";
 import { ReorderPanel } from "@/components/reorder-panel";
 import { ScoreRing } from "@/components/score-ring";
@@ -225,6 +226,19 @@ function AnalysisContent() {
           </section>
         )}
 
+        {resume && (
+          <section aria-labelledby="compare-jobs">
+            <h2 id="compare-jobs" className="text-2xl font-semibold">
+              Compare jobs
+            </h2>
+            <p className="mb-4 mt-1 max-w-2xl text-sm text-muted-foreground">
+              Paste up to four more postings to see which one your resume fits
+              best. Ranked by the keyword score alone, in your browser, with no
+              AI call.
+            </p>
+            <CompareJobs resume={resume} jd={jdText} />
+          </section>
+        )}
 
         <section className="space-y-5">
           <div>
