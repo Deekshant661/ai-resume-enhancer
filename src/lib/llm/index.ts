@@ -1,11 +1,13 @@
 import {
   CoverLetterResultSchema,
+  InterviewPrepSchema,
   RecruiterReviewSchema,
   ResumeSchema,
   RewriteResultSchema,
   ScoreAndGapsSchema,
   type CoverLetterResult,
   type Gap,
+  type InterviewPrep,
   type RecruiterReview,
   type Resume,
   type RewriteResult,
@@ -14,6 +16,7 @@ import {
 import { completeJson } from "./json";
 import type { LLMProvider } from "./provider";
 import { COVER_LETTER_SYSTEM, coverLetterUser } from "./prompts/cover-letter";
+import { INTERVIEW_PREP_SYSTEM, interviewPrepUser } from "./prompts/interview-prep";
 import { PARSE_RESUME_SYSTEM, parseResumeUser } from "./prompts/parse-resume";
 import {
   RECRUITER_REVIEW_SYSTEM,
@@ -38,6 +41,7 @@ export interface LLMHooks {
 const MAX_TOKENS = {
   score: 900,
   cover: 800,
+  interview: 1800, // 8 questions x ~120 tokens, ~2x headroom (not yet measured live)
 } as const;
 
 const bulletCount = (r: Resume) =>
@@ -119,6 +123,23 @@ export async function llmCoverLetter(
       temperature: 0.5,
       maxTokens: MAX_TOKENS.cover,
       onWait: hooks?.onWait,
+    },
+    providers,
+  );
+}
+
+export async function llmInterviewPrep(
+  resume: Resume,
+  jdText: string,
+  providers?: LLMProvider[],
+): Promise<InterviewPrep> {
+  return completeJson(
+    InterviewPrepSchema,
+    {
+      system: INTERVIEW_PREP_SYSTEM,
+      user: interviewPrepUser(JSON.stringify(resume), jdText),
+      temperature: 0.4,
+      maxTokens: MAX_TOKENS.interview,
     },
     providers,
   );

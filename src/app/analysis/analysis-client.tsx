@@ -12,6 +12,7 @@ import { GapsPanel } from "@/components/gaps-panel";
 import { JobRequirements } from "@/components/job-requirements";
 import { CompareJobs } from "@/components/compare-jobs";
 import { SaveProjectButton } from "@/components/project-file";
+import { InterviewPrep } from "@/components/interview-prep";
 import { PlatformScores } from "@/components/platform-scores";
 import { ReorderPanel } from "@/components/reorder-panel";
 import { ScoreRing } from "@/components/score-ring";
@@ -225,6 +226,20 @@ function AnalysisContent() {
               that. Select a platform for its breakdown.
             </p>
             <PlatformScores resume={resume} jd={jdText} />
+          </section>
+        )}
+
+        {resume && (
+          <section aria-labelledby="interview-prep">
+            <h2 id="interview-prep" className="text-2xl font-semibold">
+              Interview prep
+            </h2>
+            <p className="mb-4 mt-1 max-w-2xl text-sm text-muted-foreground">
+              The questions this job is likely to bring up, with talking points
+              taken only from your resume. Where the job asks for something you
+              don&apos;t have, it helps you answer honestly.
+            </p>
+            <InterviewPrep resume={resume} jd={jdText} />
           </section>
         )}
 

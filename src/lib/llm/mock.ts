@@ -1,8 +1,9 @@
 // Deterministic mock provider (LLM_PROVIDER=mock): lets the full app run
 // end-to-end with zero API keys. Produces plausible, clearly-heuristic output
 // derived from the actual input text — useful for demos and local testing.
+import { jobKeywords } from "@/lib/ats/keywords";
 import { tokenize } from "@/lib/ats/score";
-import type { Resume } from "@/lib/schema";
+import type { InterviewPrep, Resume } from "@/lib/schema";
 import type { CompleteOptions, LLMProvider } from "./provider";
 
 function extractSection(lines: string[], header: RegExp): string[] {
@@ -296,6 +297,59 @@ function mockRecruiterReview(user: string) {
   };
 }
 
+function mockInterviewPrep(user: string): InterviewPrep {
+  const jd = user.match(/JOB DESCRIPTION:\n---\n([\s\S]*?)\n---/)?.[1] ?? "";
+  const resume = JSON.parse(user.match(/RESUME \(structured JSON\):\n([\s\S]*?)\n\nJOB/)?.[1] ?? "{}") as Resume;
+  const { matched, missing } = jobKeywords(resume, jd);
+  const role = jd.split("\n").find((l) => l.trim())?.trim() ?? "this role";
+  const job = resume.experience?.[0];
+  const bullet = job?.bullets?.[0] ?? "";
+  const skill = (i: number) => matched[i] ?? resume.skills?.[i] ?? "your core stack";
+  const tech = (s: string) => ({
+    category: "technical" as const,
+    question: `Walk me through how you have used ${s} in production. (mock)`,
+    why: `The posting for ${role} lists ${s}.`,
+    answerPoints: [bullet, `${s} is on your resume`].filter(Boolean),
+  });
+  return {
+    questions: [
+      tech(skill(0)),
+      tech(skill(1)),
+      tech(skill(2)),
+      {
+        category: "experience",
+        question: `What was your biggest contribution at ${job?.company ?? "your last role"}? (mock)`,
+        why: "Checks that your experience maps to the role's responsibilities.",
+        answerPoints: (job?.bullets ?? []).slice(0, 3),
+      },
+      {
+        category: "experience",
+        question: `Why are you a fit for ${role}? (mock)`,
+        why: "Tests whether you can connect your background to this job.",
+        answerPoints: [`${job?.title ?? "Your role"} at ${job?.company ?? "your employer"}`, `Skills: ${matched.slice(0, 4).join(", ")}`],
+      },
+      {
+        category: "behavioral",
+        question: "Tell me about a time you disagreed with a technical decision. (mock)",
+        why: "Probes collaboration and judgment.",
+        answerPoints: ["Situation, the options, what you did, and the outcome"],
+      },
+      {
+        category: "behavioral",
+        question: "Describe a project that did not go to plan. (mock)",
+        why: "Probes ownership and learning.",
+        answerPoints: ["Pick a real example from the resume and be specific about what you changed"],
+      },
+      {
+        category: "gap",
+        question: missing.length ? `The role asks for ${missing[0]}. What is your experience with it? (mock)` : "Which part of this role would be newest to you? (mock)",
+        why: "The posting asks for something the resume does not show.",
+        answerPoints: ["Say honestly that it is new to you", `Point to related work: ${skill(0)}`, "Explain how you would ramp up"],
+      },
+    ],
+  };
+}
+
 export class MockLLMProvider implements LLMProvider {
   readonly name = "mock";
 
@@ -304,6 +358,8 @@ export class MockLLMProvider implements LLMProvider {
       return JSON.stringify(mockParseResume(opts.user));
     // Check the recruiter review BEFORE the "ATS" branch — its prompt mentions
     // ATS but must not be routed to the score mock.
+    if (opts.system.includes("interview coach"))
+      return JSON.stringify(mockInterviewPrep(opts.user));
     if (opts.system.includes("senior hiring manager"))
       return JSON.stringify(mockRecruiterReview(opts.user));
     if (opts.system.includes("ATS"))

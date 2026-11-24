@@ -84,6 +84,16 @@ async (page) => {
     "page scrolls horizontally",
   );
   await say("Per-platform ATS scores (Workday, Taleo, iCIMS...).", page.getByText("Workday").first());
+  // P2.2 interview prep: one on-demand AI call (mock in tests).
+  const prepSection = page.locator('section[aria-labelledby="interview-prep"]');
+  await say("Interview prep (new): one click generates the questions this job is likely to bring up.", prepSection);
+  await prepSection.getByRole("button", { name: "Prepare interview questions" }).click();
+  const prepList = prepSection.locator("[data-testid=interview-questions] > li");
+  await prepList.first().waitFor({ timeout: 30000 }).catch(() => {});
+  check((await prepList.count()) === 8, `expected 8 interview questions, got ${await prepList.count()}`);
+  const prepText = await prepSection.innerText();
+  check(/gap to prepare for/i.test(prepText) && prepText.includes("Playwright"), "gap question about Playwright missing"); // label is CSS-uppercased
+  await say("8 questions: technical, experience, behavioral, and one gap (Playwright) with honest talking points.", prepList.last());
   // Compare jobs: a data-engineering posting must rank below the current job.
   const cmp = page.locator('section[aria-labelledby="compare-jobs"]');
   await cmp.locator("textarea").first().fill("Data Engineer\nExperience with Spark, Scala, Airflow and Snowflake.");

@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { deterministicScore } from "@/lib/ats/score";
 import { llmRecruiterReview } from "@/lib/llm";
-import { LLMError } from "@/lib/llm/provider";
+import { llmErrorResponse } from "@/lib/llm/http";
 import { llmRateLimit } from "@/lib/rate-limit";
 import { verifyRunToken } from "@/lib/abuse";
 import {
@@ -120,31 +120,6 @@ export async function POST(req: Request) {
 
     return NextResponse.json({ recruiterReview });
   } catch (err) {
-    console.error(
-      "recruiter-review failed:",
-      err instanceof Error ? `${err.name}: ${err.message}` : "unknown error",
-    );
-    if (err instanceof LLMError && err.message.includes("No LLM provider")) {
-      return NextResponse.json(
-        {
-          error:
-            "No AI provider configured. Set GROQ_API_KEY or GEMINI_API_KEY on the server (or LLM_PROVIDER=mock for a keyless demo).",
-        },
-        { status: 503 },
-      );
-    }
-    if (err instanceof LLMError && err.status === 429) {
-      return NextResponse.json(
-        {
-          error:
-            "The AI provider's free-tier rate limit is temporarily exhausted. Wait about a minute and try again.",
-        },
-        { status: 429 },
-      );
-    }
-    return NextResponse.json(
-      { error: "Recruiter review failed. Please try again in a moment." },
-      { status: 502 },
-    );
+    return llmErrorResponse("recruiter-review", err, "Recruiter review failed. Please try again in a moment.");
   }
 }

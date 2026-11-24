@@ -5,6 +5,7 @@ import { DEFAULT_SECTION_ORDER, normalizeSectionOrder, type SectionKey } from "@
 import type { Project } from "@/lib/project";
 import type {
   FitReport,
+  InterviewPrep,
   OptimizationResult,
   RecruiterReview,
   Resume,
@@ -44,6 +45,8 @@ interface AppState {
   // Flagship AI Recruiter Review — generated on demand when the review page
   // opens (a separate LLM call), then cached here for the rest of the run.
   recruiterReview: RecruiterReview | null;
+  /** Interview questions, generated on demand from /analysis (one LLM call). */
+  interviewPrep: InterviewPrep | null;
 
   // Phase 11 editor state. `editedResume` is the working copy; `aiResume` is
   // the AI-optimized snapshot taken when the editor was opened (for reset +
@@ -62,6 +65,7 @@ interface AppState {
   setProgress: (p: Partial<OptimizeProgress>) => void;
   setResults: (resume: Resume, result: OptimizationResult, runToken?: string | null) => void;
   setRecruiterReview: (review: RecruiterReview | null) => void;
+  setInterviewPrep: (prep: InterviewPrep | null) => void;
   failOptimizing: (error: string) => void;
   toggleChange: (index: number) => void;
   reset: () => void;
@@ -103,6 +107,7 @@ export const useAppStore = create<AppState>()(
   progress: { stage: null, waitSeconds: null },
   forceOnePage: true,
   recruiterReview: null,
+  interviewPrep: null,
 
   editedResume: null,
   aiResume: null,
@@ -126,6 +131,7 @@ export const useAppStore = create<AppState>()(
       runToken,
       acceptedChanges: result.changes.map((_, i) => i),
       recruiterReview: null, // regenerated for each new run
+      interviewPrep: null,
       editedResume: null,
       aiResume: null,
       sectionOrder: [...DEFAULT_SECTION_ORDER],
@@ -134,6 +140,7 @@ export const useAppStore = create<AppState>()(
       future: [],
     }),
   setRecruiterReview: (review) => set({ recruiterReview: review }),
+  setInterviewPrep: (prep) => set({ interviewPrep: prep }),
   failOptimizing: (error) => set({ phase: "input", error }),
   toggleChange: (index) =>
     set((s) => ({
@@ -150,6 +157,7 @@ export const useAppStore = create<AppState>()(
       acceptedChanges: [],
       error: null,
       recruiterReview: null,
+      interviewPrep: null,
       editedResume: null,
       aiResume: null,
       sectionOrder: [...DEFAULT_SECTION_ORDER],
@@ -251,6 +259,7 @@ export const useAppStore = create<AppState>()(
           acceptedChanges: p.acceptedChanges,
           forceOnePage: p.forceOnePage,
           recruiterReview: p.recruiterReview,
+          interviewPrep: null, // not part of the project file
           editedResume: p.editedResume,
           aiResume: p.aiResume,
           sectionOrder: normalizeSectionOrder(p.sectionOrder),
@@ -276,6 +285,7 @@ export const useAppStore = create<AppState>()(
         acceptedChanges: s.acceptedChanges,
         forceOnePage: s.forceOnePage,
         recruiterReview: s.recruiterReview,
+        interviewPrep: s.interviewPrep,
         editedResume: s.editedResume,
         aiResume: s.aiResume,
         sectionOrder: s.sectionOrder,

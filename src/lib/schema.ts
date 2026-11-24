@@ -233,6 +233,23 @@ export const RecruiterReviewSchema = z.object({
 });
 
 /* ------------------------------------------------------------------ */
+/* Interview prep: likely questions + answer outlines from the resume  */
+/* ------------------------------------------------------------------ */
+
+export const InterviewQuestionSchema = z.object({
+  category: z.enum(["technical", "experience", "behavioral", "gap"]),
+  question: z.string(),
+  /** What the interviewer is probing, tied to the posting. */
+  why: z.string().default(""),
+  /** Talking points drawn only from the resume (or honest framing for gaps). */
+  answerPoints: z.array(z.string()).max(6).default([]),
+});
+
+export const InterviewPrepSchema = z.object({
+  questions: z.array(InterviewQuestionSchema).min(1).max(12),
+});
+
+/* ------------------------------------------------------------------ */
 /* Inferred types                                                      */
 /* ------------------------------------------------------------------ */
 
@@ -260,4 +277,6 @@ export type RecruiterRecommendation = z.infer<
 >;
 export type RecruiterSection = z.infer<typeof RecruiterSectionSchema>;
 export type RecruiterReview = z.infer<typeof RecruiterReviewSchema>;
+export type InterviewQuestion = z.infer<typeof InterviewQuestionSchema>;
+export type InterviewPrep = z.infer<typeof InterviewPrepSchema>;
 export type RecruiterVerdictValue = z.infer<typeof RecruiterVerdict>;
