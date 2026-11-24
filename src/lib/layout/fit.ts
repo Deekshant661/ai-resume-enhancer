@@ -2,8 +2,8 @@
 //
 // The LLM only *ranks* content (bulletMeta: relevanceScore + condensedVersion).
 // This module provides the actual guarantee: it lays the resume out with real
-// font metrics (pdf-lib Helvetica), measures rendered height against one US
-// Letter page, and applies a strict fit cascade until it fits — or stops at
+// font metrics (pdf-lib Helvetica), measures rendered height against one
+// Letter or A4 page, and applies a strict fit cascade until it fits — or stops at
 // the readability floors (body ≥ 10pt, margins ≥ 0.5in) and reports a warning
 // instead of producing an unreadable page.
 //
@@ -18,6 +18,7 @@ import type { BulletMeta, Resume } from "@/lib/schema";
 /* ------------------------------------------------------------------ */
 
 export interface FitStyle {
+  paper: Paper; // fixed input; the fit cascade never changes it
   marginIn: number; // 1 → 0.75 → 0.5 (floor)
   bodyPt: number; // 11 → 10.5 → 10 (floor)
   headingPt: number; // 13–14
@@ -28,6 +29,7 @@ export interface FitStyle {
 }
 
 export const BASELINE_STYLE: FitStyle = {
+  paper: "letter",
   marginIn: 1,
   bodyPt: 11,
   headingPt: 13,
@@ -37,15 +39,16 @@ export const BASELINE_STYLE: FitStyle = {
   paraGapPt: 4,
 };
 
-export const PAGE = { widthPt: 612, heightPt: 792 }; // US Letter, 72pt/in
-
 export {
   DEFAULT_SECTION_ORDER,
+  PAPER,
+  PAPERS,
   SECTION_KEYS,
   normalizeSectionOrder,
+  type Paper,
   type SectionKey,
 } from "./sections";
-import { normalizeSectionOrder, type SectionKey } from "./sections";
+import { normalizeSectionOrder, PAPER, type Paper, type SectionKey } from "./sections";
 
 const CRITICAL_RELEVANCE = 0.8; // ≥ this = JD-critical: never condensed/dropped
 const DEFAULT_RELEVANCE = 0.5; // bullets the LLM didn't rank
@@ -125,11 +128,11 @@ interface Block {
 }
 
 export function contentWidthPt(style: FitStyle): number {
-  return PAGE.widthPt - 2 * style.marginIn * 72;
+  return PAPER[style.paper].widthPt - 2 * style.marginIn * 72;
 }
 
 export function usableHeightPt(style: FitStyle): number {
-  return PAGE.heightPt - 2 * style.marginIn * 72;
+  return PAPER[style.paper].heightPt - 2 * style.marginIn * 72;
 }
 
 /**
@@ -415,11 +418,12 @@ export async function fitToOnePage(
   inputResume: Resume,
   bulletMeta: BulletMeta[] = [],
   sectionOrder?: string[],
+  paper: Paper = "letter",
 ): Promise<FitResult> {
   const fonts = await loadFonts();
   const resume = clone(inputResume);
   const meta = metaMap(bulletMeta);
-  let style: FitStyle = { ...BASELINE_STYLE };
+  let style: FitStyle = { ...BASELINE_STYLE, paper };
   const adjustmentsApplied: string[] = [];
   const itemsTrimmed: string[] = [];
 

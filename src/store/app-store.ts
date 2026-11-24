@@ -2,6 +2,7 @@ import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
 import { applyOptimizations } from "@/lib/apply";
 import { DEFAULT_SECTION_ORDER, normalizeSectionOrder, type SectionKey } from "@/lib/layout/sections";
+import type { Paper } from "@/lib/layout/sections";
 import type { Project } from "@/lib/project";
 import type {
   FitReport,
@@ -42,6 +43,8 @@ interface AppState {
   error: string | null;
   progress: OptimizeProgress;
   forceOnePage: boolean;
+  /** Page size for the preview, the fit and both exports. */
+  paper: Paper;
 
   // Flagship AI Recruiter Review — generated on demand when the review page
   // opens (a separate LLM call), then cached here for the rest of the run.
@@ -64,6 +67,7 @@ interface AppState {
   setResumeText: (text: string, fileName?: string) => void;
   setJdText: (text: string) => void;
   setForceOnePage: (on: boolean) => void;
+  setPaper: (paper: Paper) => void;
   startOptimizing: () => void;
   setProgress: (p: Partial<OptimizeProgress>) => void;
   setResults: (resume: Resume, result: OptimizationResult, runToken?: string | null) => void;
@@ -110,6 +114,7 @@ export const useAppStore = create<AppState>()(
   error: null,
   progress: { stage: null, waitSeconds: null },
   forceOnePage: true,
+  paper: "letter",
   recruiterReview: null,
   interviewPrep: null,
   outreach: null,
@@ -125,6 +130,7 @@ export const useAppStore = create<AppState>()(
     set({ resumeText: text, resumeFileName: fileName }),
   setJdText: (text) => set({ jdText: text }),
   setForceOnePage: (on) => set({ forceOnePage: on }),
+  setPaper: (paper) => set({ paper }),
   startOptimizing: () =>
     set({ phase: "optimizing", error: null, progress: { stage: null, waitSeconds: null } }),
   setProgress: (p) => set((s) => ({ progress: { ...s.progress, ...p } })),
@@ -266,6 +272,7 @@ export const useAppStore = create<AppState>()(
           result: p.result,
           acceptedChanges: p.acceptedChanges,
           forceOnePage: p.forceOnePage,
+          paper: p.paper,
           recruiterReview: p.recruiterReview,
           interviewPrep: null, // not part of the project file
           outreach: null,
@@ -293,6 +300,7 @@ export const useAppStore = create<AppState>()(
         runToken: s.runToken,
         acceptedChanges: s.acceptedChanges,
         forceOnePage: s.forceOnePage,
+        paper: s.paper,
         recruiterReview: s.recruiterReview,
         interviewPrep: s.interviewPrep,
         outreach: s.outreach,

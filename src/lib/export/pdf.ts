@@ -8,7 +8,7 @@ import {
   buildLayout,
   contentWidthPt,
   loadFonts,
-  PAGE,
+  PAPER,
   type FitStyle,
 } from "@/lib/layout/fit";
 
@@ -24,19 +24,20 @@ export async function resumeToPdf(
   const margin = style.marginIn * 72;
   const width = contentWidthPt(style);
 
-  let page = doc.addPage([PAGE.widthPt, PAGE.heightPt]);
-  let y = PAGE.heightPt - margin;
+  const { widthPt, heightPt } = PAPER[style.paper];
+  let page = doc.addPage([widthPt, heightPt]);
+  let y = heightPt - margin;
 
   for (const item of items) {
     if (y - item.heightPt < margin) {
-      page = doc.addPage([PAGE.widthPt, PAGE.heightPt]);
-      y = PAGE.heightPt - margin;
+      page = doc.addPage([widthPt, heightPt]);
+      y = heightPt - margin;
     }
 
     if (item.kind === "rule") {
       page.drawLine({
         start: { x: margin, y },
-        end: { x: PAGE.widthPt - margin, y },
+        end: { x: widthPt - margin, y },
         thickness: 0.7,
         color: rgb(0.4, 0.4, 0.4),
       });

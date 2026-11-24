@@ -1,6 +1,14 @@
 // Section-order constants shared by client (store, editor) and server (fit
 // engine, exporters). Kept free of pdf-lib so client bundles stay light.
 
+/** Page sizes in points (72pt/in). A4 is 210 × 297 mm. */
+export const PAPER = {
+  letter: { widthPt: 612, heightPt: 792 },
+  a4: { widthPt: 595.28, heightPt: 841.89 },
+} as const;
+export type Paper = keyof typeof PAPER;
+export const PAPERS = ["letter", "a4"] as const satisfies readonly Paper[];
+
 /** Fixed ATS-safe section set; users may reorder but not invent sections. */
 export const SECTION_KEYS = [
   "summary",

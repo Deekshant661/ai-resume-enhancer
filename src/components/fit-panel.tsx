@@ -4,6 +4,7 @@ import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { useAppStore } from "@/store/app-store";
 import type { FitReport } from "@/lib/schema";
+import { PAPERS, type Paper } from "@/lib/layout/sections";
 
 export function OnePageToggle() {
   const { forceOnePage, setForceOnePage } = useAppStore();
@@ -17,6 +18,28 @@ export function OnePageToggle() {
       <Label htmlFor="force-one-page" className="cursor-pointer text-sm">
         Force one page
       </Label>
+    </div>
+  );
+}
+
+const PAPER_LABEL: Record<Paper, string> = { letter: "Letter", a4: "A4" };
+
+/** Page size for preview, fit and export (US Letter or A4). */
+export function PaperToggle() {
+  const { paper, setPaper } = useAppStore();
+  return (
+    <div role="group" aria-label="Page size" className="inline-flex border border-foreground/70 text-sm">
+      {PAPERS.map((p) => (
+        <button
+          key={p}
+          type="button"
+          aria-pressed={paper === p}
+          onClick={() => setPaper(p)}
+          className={`px-3 py-1 ${paper === p ? "bg-foreground text-background" : "hover:bg-accent"}`}
+        >
+          {PAPER_LABEL[p]}
+        </button>
+      ))}
     </div>
   );
 }

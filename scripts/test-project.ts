@@ -23,7 +23,7 @@ const result = OptimizationResultSchema.parse({
 const edited: Resume = { ...resume, summary: "Edited summary <script>alert(1)</script>" };
 const state = {
   resumeText: "Jane Doe resume text", resumeFileName: "resume.pdf", jdText: "Senior Frontend Engineer",
-  resume, result, acceptedChanges: [0], forceOnePage: true, recruiterReview: null,
+  resume, result, acceptedChanges: [0], forceOnePage: true, paper: "a4" as const, recruiterReview: null,
   editedResume: edited, aiResume: resume, sectionOrder: ["skills", "summary", "experience", "projects", "education", "certifications"] as const,
   editorFit: null, runToken: "SECRET-RUN-TOKEN",
 };
@@ -39,6 +39,11 @@ assert(JSON.stringify(canon(opened.project)) === JSON.stringify(canon(project)),
 assert(opened.project.editedResume?.summary === edited.summary, "edits kept verbatim (rendered as text, not HTML)");
 assert(projectFileName(project) === "Jane_Q_Doe_project_2026-11-24.json", `file name: ${projectFileName(project)}`);
 
+// Files saved before A4 support have no paper field: they open as Letter.
+const legacy = parseProject(JSON.stringify({ ...project, paper: undefined }));
+assert(legacy.ok && legacy.project.paper === "letter", "legacy file opens as letter");
+assert(opened.project.paper === "a4", "paper round-trips");
+
 const bad = (t: string, want: RegExp, why: string) => {
   const r = parseProject(t);
   assert(!r.ok && want.test(r.error), `${why}: ${JSON.stringify(r)}`);
@@ -53,6 +58,7 @@ bad(JSON.stringify({ ...project, resume: { ...resume, contact: { ...resume.conta
 bad(JSON.stringify({ ...project, result: undefined }), /damaged/, "missing result");
 bad(JSON.stringify({ ...project, acceptedChanges: [7] }), /damaged/, "accepted change out of range");
 bad(JSON.stringify({ ...project, sectionOrder: ["summary", "hobbies"] }), /damaged/, "unknown section");
+bad(JSON.stringify({ ...project, paper: "legal" }), /damaged/, "unknown paper size");
 bad(JSON.stringify({ ...project, jdText: "x".repeat(100_001) }), /damaged/, "oversized field");
 bad(" ".repeat(MAX_PROJECT_BYTES + 1), /too large/, "oversized file");
 

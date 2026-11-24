@@ -145,6 +145,14 @@ async (page) => {
   await say("Feature 2: Job keywords highlighted in the preview. 'Missing: Playwright' shown above the page.", strip);
   await shot("editor");
   await say("Step 4: Exporting PDF and DOCX (one page, no placeholders - checked after the run).");
+  if (C.paper === "a4") {
+    const a4 = page.getByRole("button", { name: "A4", exact: true });
+    await say("A4 (new): switch the page size. The preview, the one-page fit and both exports follow it.", a4);
+    await a4.click();
+    check((await a4.getAttribute("aria-pressed")) === "true", "A4 toggle not pressed");
+    await page.waitForTimeout(800); // debounced live re-fit
+    await say("Now on A4: a narrower, taller page. Exporting checks the PDF is 595 x 842 pt.");
+  }
   for (const fmt of ["pdf", "docx"]) {
     const [dl] = await Promise.all([
       page.waitForEvent("download", { timeout: 30000 }),

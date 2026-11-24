@@ -15,6 +15,7 @@ import type { Resume } from "@/lib/schema";
 import {
   BASELINE_STYLE,
   normalizeSectionOrder,
+  PAPER,
   type FitStyle,
   type SectionKey,
 } from "@/lib/layout/fit";
@@ -211,6 +212,7 @@ export async function resumeToDocx(
       {
         properties: {
           page: {
+            size: { width: twip(PAPER[style.paper].widthPt), height: twip(PAPER[style.paper].heightPt) },
             margin: {
               top: convertInchesToTwip(style.marginIn),
               bottom: convertInchesToTwip(style.marginIn),

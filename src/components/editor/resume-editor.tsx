@@ -143,6 +143,7 @@ export function ResumeEditor() {
     past,
     future,
     forceOnePage,
+    paper,
     openEditor,
     updateEdited,
     setSectionOrder,
@@ -161,7 +162,7 @@ export function ResumeEditor() {
       ? "form"
       : "preview",
   );
-  const [liveStyle, setLiveStyle] = useState<FitStyle>(BASELINE_STYLE);
+  const [liveStyle, setLiveStyle] = useState<FitStyle>({ ...BASELINE_STYLE, paper });
   const [showKeywords, setShowKeywords] = useState(true);
   const keywords = useMemo(
     () => (editedResume && jdText ? jobKeywords(editedResume, jdText) : null),
@@ -198,6 +199,7 @@ export function ResumeEditor() {
             editedResume,
             result?.bulletMeta ?? [],
             sectionOrder,
+            paper,
           );
           if (cancelled) return;
           setEditorFit({
@@ -205,7 +207,7 @@ export function ResumeEditor() {
             adjustmentsApplied: fit.adjustmentsApplied,
             itemsTrimmed: fit.itemsTrimmed,
           });
-          setLiveStyle(forceOnePage ? fit.style : BASELINE_STYLE);
+          setLiveStyle(forceOnePage ? fit.style : { ...BASELINE_STYLE, paper });
         } catch {
           // keep the previous badge
         }
@@ -215,7 +217,7 @@ export function ResumeEditor() {
       cancelled = true;
       if (fitTimer.current) clearTimeout(fitTimer.current);
     };
-  }, [editedResume, sectionOrder, result?.bulletMeta, forceOnePage, setEditorFit]);
+  }, [editedResume, sectionOrder, result?.bulletMeta, forceOnePage, paper, setEditorFit]);
 
   if (!editedResume) return null;
 
@@ -232,6 +234,7 @@ export function ResumeEditor() {
         editedResume,
         result?.bulletMeta ?? [],
         sectionOrder,
+        paper,
       );
       updateEdited(fit.resume);
       setEditorFit({
@@ -264,6 +267,7 @@ export function ResumeEditor() {
           format,
           resume: editedResume,
           forceOnePage,
+          paper,
           bulletMeta: result?.bulletMeta ?? [],
           sectionOrder,
         }),

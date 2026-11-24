@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { fitToOnePage } from "@/lib/layout/fit";
+import { fitToOnePage, PAPERS } from "@/lib/layout/fit";
 import { clientIp, rateLimit } from "@/lib/rate-limit";
 import { BulletMetaSchema, ResumeSchema } from "@/lib/schema";
 
@@ -10,6 +10,7 @@ const BodySchema = z.object({
   resume: ResumeSchema,
   bulletMeta: z.array(BulletMetaSchema).default([]),
   sectionOrder: z.array(z.string()).optional(),
+  paper: z.enum(PAPERS).default("letter"),
   /** true: return the fitted (trimmed/condensed) resume for the editor. */
   apply: z.boolean().default(false),
 });
@@ -39,7 +40,7 @@ export async function POST(req: Request) {
   }
 
   try {
-    const fit = await fitToOnePage(body.resume, body.bulletMeta, body.sectionOrder);
+    const fit = await fitToOnePage(body.resume, body.bulletMeta, body.sectionOrder, body.paper);
     return NextResponse.json({
       fitReport: {
         fitsOnePage: fit.fitsOnePage,

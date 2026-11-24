@@ -1,12 +1,16 @@
 // Verifies the WYSIWYG preview cannot drift from the export: both consume
 // buildLayout(), so the preview's lines must equal the PDF's drawn lines.
+import JSZip from "jszip"; // transitive dep of docx/mammoth; reads the DOCX page size
 import { PDFDocument } from "pdf-lib";
+import { resumeToDocx } from "../src/lib/export/docx";
 import { resumeToPdf } from "../src/lib/export/pdf";
 import {
   BASELINE_STYLE,
   buildLayout,
   fitToOnePage,
   loadFonts,
+  PAPER,
+  PAPERS,
   usableHeightPt,
 } from "../src/lib/layout/fit";
 import { extractResumeText } from "../src/lib/parse";
@@ -66,9 +70,12 @@ async function main() {
 
   /* 1. The preview's data source (buildLayout) equals the PDF's drawn lines,
         line for line, for both baseline and fitted styles. */
+  const A4 = { ...BASELINE_STYLE, paper: "a4" as const };
   for (const [label, style] of [
     ["baseline", BASELINE_STYLE],
     ["fitted", (await fitToOnePage(resume, [], SECTION_ORDER)).style],
+    ["a4 baseline", A4],
+    ["a4 fitted", (await fitToOnePage(resume, [], SECTION_ORDER, "a4")).style],
   ] as const) {
     const layout = buildLayout(resume, style, fonts, SECTION_ORDER);
     const previewLines = layout.items
@@ -104,17 +111,33 @@ async function main() {
 
   /* 3. The page-boundary math the preview draws matches the fit engine's
         verdict: fits ⇔ measured height ≤ usable height ⇔ PDF is 1 page. */
-  const fit = await fitToOnePage(resume, [], SECTION_ORDER);
-  const measured = buildLayout(fit.resume, fit.style, fonts, SECTION_ORDER).totalHeightPt;
-  const overflowsInPreview = measured > usableHeightPt(fit.style);
-  const pages = (
-    await PDFDocument.load(await resumeToPdf(fit.resume, fit.style, SECTION_ORDER))
-  ).getPageCount();
-  if (fit.fitsOnePage !== !overflowsInPreview)
-    throw new Error("badge and preview boundary disagree");
-  if (fit.fitsOnePage !== (pages === 1))
-    throw new Error("badge and actual PDF page count disagree");
-  console.log(`fit badge == preview boundary == PDF page count (${pages} page)`);
+  for (const paper of PAPERS) {
+    const fit = await fitToOnePage(resume, [], SECTION_ORDER, paper);
+    const measured = buildLayout(fit.resume, fit.style, fonts, SECTION_ORDER).totalHeightPt;
+    const overflowsInPreview = measured > usableHeightPt(fit.style);
+    const doc = await PDFDocument.load(await resumeToPdf(fit.resume, fit.style, SECTION_ORDER));
+    const pages = doc.getPageCount();
+    if (fit.style.paper !== paper) throw new Error(`${paper}: fit cascade changed the paper`);
+    if (fit.fitsOnePage !== !overflowsInPreview)
+      throw new Error(`${paper}: badge and preview boundary disagree`);
+    if (fit.fitsOnePage !== (pages === 1))
+      throw new Error(`${paper}: badge and actual PDF page count disagree`);
+    const { width, height } = doc.getPage(0).getSize();
+    if (Math.abs(width - PAPER[paper].widthPt) > 0.01 || Math.abs(height - PAPER[paper].heightPt) > 0.01)
+      throw new Error(`${paper}: PDF page is ${width}x${height}`);
+    console.log(`${paper}: fit badge == preview boundary == PDF page count (${pages} page, ${width.toFixed(0)}x${height.toFixed(0)}pt)`);
+  }
+
+  /* 4. DOCX declares the same page size (twips) for both papers. */
+  for (const paper of PAPERS) {
+    const docx = await resumeToDocx(resume, { ...BASELINE_STYLE, paper }, SECTION_ORDER);
+    const xml = await (await JSZip.loadAsync(docx)).file("word/document.xml")!.async("string");
+    const size = xml.match(/<w:pgSz [^>]*w:w="(\d+)"[^>]*w:h="(\d+)"/);
+    const want = [PAPER[paper].widthPt, PAPER[paper].heightPt].map((pt) => Math.round(pt * 20));
+    if (!size || +size[1] !== want[0] || +size[2] !== want[1])
+      throw new Error(`${paper}: DOCX page size ${size?.slice(1)} != ${want}`);
+    console.log(`${paper}: DOCX page size ${want.join("x")} twips`);
+  }
 
   console.log("ALL PREVIEW TESTS PASSED");
 }

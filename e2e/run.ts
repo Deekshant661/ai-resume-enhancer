@@ -103,6 +103,7 @@ interface Scenario {
   height: number;
   dark: boolean;
   record?: boolean;
+  paper: "letter" | "a4";
   expectRequirements: string[];
 }
 
@@ -159,8 +160,13 @@ async function runScenario(base: string, s: Scenario): Promise<string[]> {
     if (!text.includes("Jane Doe")) problems.push(`${ext} export lacks the candidate name`);
     if (/\[[^\]]*\]/.test(text)) problems.push(`${ext} export contains a raw [placeholder]`);
     if (ext === "pdf") {
-      const pages = (await PDFDocument.load(fs.readFileSync(file))).getPageCount();
+      const doc = await PDFDocument.load(fs.readFileSync(file));
+      const pages = doc.getPageCount();
       if (pages !== 1) problems.push(`pdf export is ${pages} pages, expected 1`);
+      const { width, height } = doc.getPage(0).getSize();
+      const want = s.paper === "a4" ? [595, 842] : [612, 792];
+      if (Math.round(width) !== want[0] || Math.round(height) !== want[1])
+        problems.push(`pdf export is ${width}x${height}pt, expected ${s.paper}`);
     }
   }
   // The saved project must open cleanly and never contain the run token.
@@ -190,10 +196,11 @@ async function main() {
     {
       name: "pdf-desktop-light", file: pdf, width: 1280, height: 900, dark: false,
       record: process.env.E2E_RECORD === "1", // captioned video: E2E_RECORD=1
+      paper: "a4",
       expectRequirements: [...common, "4 years from your dates", "Short by 1 year"],
     },
     {
-      name: "docx-mobile-dark", file: docx, width: 390, height: 844, dark: true,
+      name: "docx-mobile-dark", file: docx, width: 390, height: 844, dark: true, paper: "letter",
       expectRequirements: [...common, "7 years from your dates", "Meets it"],
     },
   ];

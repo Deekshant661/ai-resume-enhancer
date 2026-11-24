@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { resumeToDocx } from "@/lib/export/docx";
 import { resumeToPdf } from "@/lib/export/pdf";
-import { BASELINE_STYLE, fitToOnePage } from "@/lib/layout/fit";
+import { BASELINE_STYLE, fitToOnePage, PAPERS } from "@/lib/layout/fit";
 import { fillPlaceholdersInResume } from "@/lib/placeholders";
 import { clientIp, rateLimit } from "@/lib/rate-limit";
 import { BulletMetaSchema, ResumeSchema } from "@/lib/schema";
@@ -15,6 +15,7 @@ const BodySchema = z.object({
   forceOnePage: z.boolean().default(false),
   bulletMeta: z.array(BulletMetaSchema).default([]),
   sectionOrder: z.array(z.string()).optional(),
+  paper: z.enum(PAPERS).default("letter"),
 });
 
 export async function POST(req: Request) {
@@ -51,11 +52,11 @@ export async function POST(req: Request) {
     // still present get a realistic estimated value. Exported files contain
     // clean text only — and export is never blocked.
     let resume = fillPlaceholdersInResume(body.resume).resume;
-    let style = BASELINE_STYLE;
+    let style = { ...BASELINE_STYLE, paper: body.paper };
     let fitsOnePage: boolean | null = null;
 
     if (body.forceOnePage) {
-      const fit = await fitToOnePage(resume, body.bulletMeta, body.sectionOrder);
+      const fit = await fitToOnePage(resume, body.bulletMeta, body.sectionOrder, body.paper);
       resume = fit.resume;
       style = fit.style;
       fitsOnePage = fit.fitsOnePage;

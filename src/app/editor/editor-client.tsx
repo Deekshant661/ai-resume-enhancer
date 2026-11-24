@@ -13,7 +13,7 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { CoverLetterView } from "@/components/cover-letter";
-import { OnePageToggle } from "@/components/fit-panel";
+import { OnePageToggle, PaperToggle } from "@/components/fit-panel";
 import { RequireResult } from "@/components/site/require-result";
 import { useAppStore } from "@/store/app-store";
 import { ArrowLeft } from "lucide-react";
@@ -40,7 +40,8 @@ function EditorContent() {
             to reorder, and download when it looks right.
           </p>
         </div>
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-3">
+          <PaperToggle />
           <OnePageToggle />
           <Button asChild variant="ghost">
             <Link href="/analysis">

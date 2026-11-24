@@ -12,6 +12,7 @@ import { moveItem, SortableList, SortableRow } from "@/components/editor/sortabl
 import {
   buildLayout,
   loadFonts,
+  PAPER,
   usableHeightPt,
   type Fonts,
   type FitStyle,
@@ -23,9 +24,6 @@ import { findPlaceholderTokens } from "@/lib/placeholders";
 import type { Resume } from "@/lib/schema";
 import { useAppStore } from "@/store/app-store";
 import { Check } from "lucide-react";
-
-const PAGE_W = 612;
-const PAGE_H = 792;
 
 /* ------------------------------------------------------------------ */
 /* Source-path access (matches the tags buildLayout emits)              */
@@ -155,7 +153,7 @@ export function ResumePreview({
   const { editedResume, result, sectionOrder, setSectionOrder, updateEdited } =
     useAppStore();
   const [fonts, setFonts] = useState<Fonts | null>(null);
-  const [scale, setScale] = useState(1);
+  const [containerW, setContainerW] = useState(0);
   const [editing, setEditing] = useState<string | null>(null);
   const [draft, setDraft] = useState("");
   const containerRef = useRef<HTMLDivElement>(null);
@@ -167,9 +165,9 @@ export function ResumePreview({
   useEffect(() => {
     const el = containerRef.current;
     if (!el) return;
-    const observer = new ResizeObserver(() => setScale(el.clientWidth / PAGE_W));
+    const observer = new ResizeObserver(() => setContainerW(el.clientWidth));
     observer.observe(el);
-    setScale(el.clientWidth / PAGE_W);
+    setContainerW(el.clientWidth);
     return () => observer.disconnect();
   }, []);
 
@@ -185,6 +183,8 @@ export function ResumePreview({
   }
 
   const { contact, sections } = groupSections(groupBlocks(layout.items));
+  const { widthPt: pageW, heightPt: pageH } = PAPER[style.paper];
+  const scale = containerW ? containerW / pageW : 1;
   const margin = style.marginIn * 72 * scale;
   const usable = usableHeightPt(style);
   const overflows = layout.totalHeightPt > usable;
@@ -361,14 +361,14 @@ export function ResumePreview({
         className="relative rounded-sm border bg-white dark:border-neutral-700"
         style={{
           width: "100%",
-          minHeight: px(Math.max(PAGE_H, layout.totalHeightPt + 2 * style.marginIn * 72)),
+          minHeight: px(Math.max(pageH, layout.totalHeightPt + 2 * style.marginIn * 72)),
         }}
       >
         {/* One-page boundary */}
         <div
           aria-hidden
           className="pointer-events-none absolute left-0 right-0 z-10"
-          style={{ top: px(PAGE_H) }}
+          style={{ top: px(pageH) }}
         >
           <div
             className={`border-t-2 border-dashed ${overflows ? "border-bad/40" : "border-transparent"}`}
@@ -383,7 +383,7 @@ export function ResumePreview({
         <div
           aria-hidden
           className="pointer-events-none absolute left-0 right-0 border-t border-neutral-200 dark:border-neutral-700"
-          style={{ top: px(PAGE_H) }}
+          style={{ top: px(pageH) }}
         />
 
         <div style={{ paddingTop: margin, paddingLeft: margin, paddingRight: margin, paddingBottom: 0 }}>

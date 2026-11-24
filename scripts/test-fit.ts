@@ -195,6 +195,14 @@ async function main() {
     throw new Error("baseline render of long resume should overflow (sanity)");
   console.log("fitted PDF: 1 page (baseline was", await pageCount(baselinePdf), "pages)");
 
+  // A4: same guarantees on the narrower, taller page; the cascade keeps the paper.
+  const a4 = await fitToOnePage(longResume, meta, undefined, "a4");
+  if (a4.style.paper !== "a4") throw new Error("fit cascade dropped the A4 paper");
+  if (a4.fitsOnePage && (await pageCount(await resumeToPdf(a4.resume, a4.style))) !== 1)
+    throw new Error("A4 fit claims one page but the PDF is longer");
+  if (a4.style.bodyPt < 10 || a4.style.marginIn < 0.5) throw new Error("A4 fit crossed a floor");
+  console.log(`A4 fit: fitsOnePage=${a4.fitsOnePage}, ${a4.adjustmentsApplied.length} adjustments, floors kept`);
+
   // DOCX renders without error at the fitted style (page fit verified via
   // the measured PDF; Calibri is narrower than the measuring font).
   const docx = await resumeToDocx(fit.resume, fit.style);

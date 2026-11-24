@@ -2,7 +2,7 @@
 // it is built and read in the browser, and zod-validated on open because it
 // is untrusted input (hand-edited, or from someone else).
 import { z } from "zod";
-import { SECTION_KEYS } from "@/lib/layout/sections";
+import { PAPERS, SECTION_KEYS } from "@/lib/layout/sections";
 import {
   FitReportSchema,
   OptimizationResultSchema,
@@ -25,6 +25,7 @@ export const ProjectSchema = z.object({
   result: OptimizationResultSchema,
   acceptedChanges: z.array(z.number().int().nonnegative()).max(1000),
   forceOnePage: z.boolean(),
+  paper: z.enum(PAPERS).default("letter"), // absent in files saved before A4 support
   recruiterReview: RecruiterReviewSchema.nullable(),
   editedResume: ResumeSchema.nullable(),
   aiResume: ResumeSchema.nullable(),
@@ -46,6 +47,7 @@ export function toProject(s: Omit<Project, "app" | "version" | "savedAt">, now =
     result: s.result,
     acceptedChanges: s.acceptedChanges,
     forceOnePage: s.forceOnePage,
+    paper: s.paper,
     recruiterReview: s.recruiterReview,
     editedResume: s.editedResume,
     aiResume: s.aiResume,
