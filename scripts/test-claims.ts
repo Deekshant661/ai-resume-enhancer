@@ -6,7 +6,7 @@ import type { Resume } from "../src/lib/schema";
 
 const base: Resume = {
   contact: { name: "A", email: "a@x.com", phone: "", location: "", linkedin: "", website: "" },
-  summary: "", education: [], skills: [], projects: [], certifications: [],
+  summary: "", education: [], skills: [], projects: [], certifications: [], achievements: [],
   experience: [{ company: "Co", title: "Eng", location: "", startDate: "June 2026", endDate: "Present", bullets: ["Did things"] }],
 };
 const now = 2026;

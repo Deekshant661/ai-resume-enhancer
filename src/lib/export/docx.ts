@@ -197,6 +197,11 @@ export async function resumeToDocx(
         );
       }
     },
+    achievements: () => {
+      if (!resume.achievements.length) return;
+      children.push(heading("Achievements"));
+      for (const a of resume.achievements) children.push(body(a, { bullet: true }));
+    },
     skills: () => {
       if (!resume.skills.length) return;
       children.push(heading("Skills"));

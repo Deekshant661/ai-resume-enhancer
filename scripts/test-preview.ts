@@ -57,6 +57,7 @@ const resume: Resume = {
   skills: ["TypeScript", "React", "Node.js", "PostgreSQL", "AWS", "Docker"],
   projects: [],
   certifications: [],
+  achievements: [],
 };
 
 const SECTION_ORDER = ["summary", "experience", "education", "skills", "projects", "certifications"];

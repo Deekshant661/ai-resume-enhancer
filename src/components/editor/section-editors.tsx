@@ -546,3 +546,24 @@ function SortableChip({
     </span>
   );
 }
+
+/** One achievement per line (awards, publications, competitive programming). */
+export function AchievementsEditor({ resume, update }: SectionEditorProps) {
+  return (
+    <textarea
+      className="w-full min-h-24 rounded-md border bg-transparent p-2 text-sm"
+      aria-label="Achievements, one per line"
+      value={resume.achievements.join("\n")}
+      onChange={(e) =>
+        update((d) => {
+          d.achievements = e.target.value.split("\n");
+        })
+      }
+      onBlur={() =>
+        update((d) => {
+          d.achievements = d.achievements.map((a) => a.trim()).filter(Boolean);
+        })
+      }
+    />
+  );
+}

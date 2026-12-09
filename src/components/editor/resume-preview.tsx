@@ -42,6 +42,7 @@ function getSourceText(resume: Resume, source: string): string | null {
     return resume.projects[+p[1]]?.description ?? null;
   if (p[0] === "education" && p[2] === "details")
     return resume.education[+p[1]]?.details[+p[3]] ?? null;
+  if (p[0] === "achievements") return resume.achievements[+p[1]] ?? null;
   return null;
 }
 
@@ -58,6 +59,7 @@ function setSourceText(resume: Resume, source: string, value: string): void {
     resume.projects[+p[1]].description = value;
   else if (p[0] === "education" && p[2] === "details")
     resume.education[+p[1]].details[+p[3]] = value;
+  else if (p[0] === "achievements") resume.achievements[+p[1]] = value;
 }
 
 /* ------------------------------------------------------------------ */

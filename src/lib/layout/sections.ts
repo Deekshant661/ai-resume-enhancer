@@ -8,6 +8,7 @@ export const SECTION_KEYS = [
   "projects",
   "education",
   "certifications",
+  "achievements",
   "skills",
 ] as const;
 export type SectionKey = (typeof SECTION_KEYS)[number];

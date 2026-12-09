@@ -286,6 +286,14 @@ export function buildLayout(
       });
       items[items.length - 1].gapAfterPt = style.paraGapPt;
     },
+    achievements: () => {
+      if (!resume.achievements.length) return;
+      pushHeading("Achievements", "heading.achievements");
+      resume.achievements.forEach((a, ai) => {
+        pushText({ text: `- ${a}`, indentPt: 10, gapAfterPt: 1, source: `achievements.${ai}` });
+      });
+      items[items.length - 1].gapAfterPt = style.paraGapPt;
+    },
     skills: () => {
       if (!resume.skills.length) return;
       pushHeading("Skills", "heading.skills");

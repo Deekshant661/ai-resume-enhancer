@@ -64,6 +64,7 @@ export function resumeFullText(resume: Resume, rawText?: string): string {
   for (const p of resume.projects)
     parts.push(p.name, p.description, p.technologies.join(" "), p.bullets.join(" "));
   for (const c of resume.certifications) parts.push(c.name, c.issuer);
+  parts.push(...resume.achievements);
   for (const ed of resume.education)
     parts.push(ed.institution, ed.degree, ed.field, ed.details.join(" "));
   return parts.join(" ");

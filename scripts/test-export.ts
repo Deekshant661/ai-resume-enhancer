@@ -43,6 +43,7 @@ const resume: Resume = {
   skills: ["TypeScript", "React", "Node.js", "PostgreSQL", "AWS"],
   projects: [],
   certifications: [{ name: "AWS Solutions Architect", issuer: "AWS", date: "2022" }],
+  achievements: ["Won a hackathon"],
 };
 
 const result: OptimizationResult = {

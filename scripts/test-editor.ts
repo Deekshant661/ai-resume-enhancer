@@ -53,6 +53,7 @@ const base: Resume = {
     },
   ],
   certifications: [],
+  achievements: [],
 };
 
 const clone = <T,>(v: T): T => JSON.parse(JSON.stringify(v)) as T;

@@ -34,6 +34,7 @@ function makeResume(skills: string[], bullets: string[]): Resume {
     skills,
     projects: [],
     certifications: [],
+    achievements: [],
   };
 }
 

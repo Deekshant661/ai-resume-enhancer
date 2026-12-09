@@ -14,6 +14,7 @@ import {
 import {
   ContactEditor,
   CertificationsEditor,
+  AchievementsEditor,
   EducationEditor,
   ExperienceEditor,
   ProjectsEditor,
@@ -48,6 +49,7 @@ const SECTION_LABEL: Record<SectionKey, string> = {
   projects: "Projects",
   education: "Education",
   certifications: "Certifications",
+  achievements: "Achievements",
   skills: "Skills",
 };
 
@@ -57,6 +59,7 @@ const SECTION_COMPONENT: Record<SectionKey, (p: SectionEditorProps) => React.JSX
   projects: ProjectsEditor,
   education: EducationEditor,
   certifications: CertificationsEditor,
+  achievements: AchievementsEditor,
   skills: SkillsEditor,
 };
 
@@ -72,6 +75,8 @@ function sectionIsEmpty(resume: Resume, key: SectionKey): boolean {
       return resume.education.length === 0;
     case "certifications":
       return resume.certifications.length === 0;
+    case "achievements":
+      return resume.achievements.length === 0;
     case "skills":
       return resume.skills.length === 0;
   }
@@ -93,6 +98,9 @@ function clearSection(draft: Resume, key: SectionKey): void {
       break;
     case "certifications":
       draft.certifications = [];
+      break;
+    case "achievements":
+      draft.achievements = [];
       break;
     case "skills":
       draft.skills = [];
@@ -122,6 +130,9 @@ function seedSection(draft: Resume, key: SectionKey): void {
       break;
     case "certifications":
       draft.certifications = [{ name: "", issuer: "", date: "" }];
+      break;
+    case "achievements":
+      draft.achievements = [""];
       break;
     case "skills":
       draft.skills = [];

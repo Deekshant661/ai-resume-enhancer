@@ -50,6 +50,7 @@ const MOCK_RESUME = {
   skills: ["TypeScript", "React", "Node.js"],
   projects: [],
   certifications: [],
+  achievements: [],
 };
 
 const MOCK_SCORE = {

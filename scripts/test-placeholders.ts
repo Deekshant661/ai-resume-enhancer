@@ -36,6 +36,7 @@ function makeResume(bullet: string): Resume {
     skills: ["TypeScript"],
     projects: [],
     certifications: [],
+    achievements: [],
   };
 }
 

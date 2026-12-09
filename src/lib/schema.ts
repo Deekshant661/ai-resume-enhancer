@@ -64,6 +64,7 @@ export const ResumeSchema = z.object({
   skills: z.array(z.string()).default([]),
   projects: z.array(ProjectSchema).default([]),
   certifications: z.array(CertificationSchema).default([]),
+  achievements: z.array(z.string()).default([]),
 });
 
 /* ------------------------------------------------------------------ */

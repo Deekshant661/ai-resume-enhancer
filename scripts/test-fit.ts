@@ -4,6 +4,7 @@ import { resumeToDocx } from "../src/lib/export/docx";
 import { resumeToPdf } from "../src/lib/export/pdf";
 import {
   BASELINE_STYLE,
+  buildLayout,
   fitToOnePage,
   loadFonts,
   measureHeightPt,
@@ -96,6 +97,7 @@ function makeLongResume(): { resume: Resume; meta: BulletMeta[] } {
     certifications: [
       { name: "AWS Solutions Architect", issuer: "AWS", date: "2022" },
     ],
+    achievements: [],
   };
 
   const meta: BulletMeta[] = [];
@@ -146,6 +148,7 @@ function makeShortResume(): Resume {
     skills: ["TypeScript", "React", "Node.js"],
     projects: [],
     certifications: [],
+    achievements: [],
   };
 }
 
@@ -155,6 +158,16 @@ async function pageCount(pdf: Buffer): Promise<number> {
 
 async function main() {
   const fonts = await loadFonts();
+
+  /* 0. Achievements render as their own section (they used to be dropped at parse). */
+  {
+    const r = { ...makeShortResume(), achievements: ["Solved 224 LeetCode problems"] };
+    const { items } = buildLayout(r, BASELINE_STYLE, fonts);
+    const texts = items.map((i) => i.text);
+    if (!texts.some((t) => /achievements/i.test(t)) || !texts.some((t) => t.includes("224 LeetCode")))
+      throw new Error("achievements section missing from layout");
+    console.log("ok achievements section rendered");
+  }
 
   /* 1. Too-long resume: cascade triggers and result fits one page. */
   const { resume: longResume, meta } = makeLongResume();

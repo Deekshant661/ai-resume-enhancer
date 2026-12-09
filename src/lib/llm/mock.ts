@@ -62,6 +62,7 @@ function mockParseResume(raw: string): Resume {
     skills,
     projects: [],
     certifications: [],
+    achievements: [],
   };
 }
 

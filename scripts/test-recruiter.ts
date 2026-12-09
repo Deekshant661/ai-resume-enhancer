@@ -50,6 +50,7 @@ const RESUME: Resume = {
     },
   ],
   certifications: [],
+  achievements: [],
 };
 
 const JD =

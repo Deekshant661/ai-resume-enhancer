@@ -23,6 +23,7 @@ const resume: Resume = {
   skills: ["JS", "Postgres", "k8s", "React", "Node", "AWS"],
   projects: [],
   certifications: [],
+  achievements: [],
 };
 
 const a = scoreAllPlatforms(resume, JD);

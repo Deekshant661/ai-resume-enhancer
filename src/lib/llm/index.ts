@@ -58,9 +58,11 @@ export async function llmParseResume(
     {
       system: PARSE_RESUME_SYSTEM,
       user: parseResumeUser(rawText),
-      // Output size tracks input size (JSON ~ the resume's own length); a flat
-      // limit would truncate a long resume into invalid JSON.
-      maxTokens: Math.min(6000, Math.max(1500, Math.round(rawText.length * 0.35))),
+      // Output size tracks input size (JSON ~ the resume's own length). gpt-oss
+      // spends part of max_tokens on hidden reasoning before the JSON, so 0.35x
+      // (1,500 for a 4K-char resume) made it silently drop the last sections
+      // (a second job, later projects). 0.8x with a 3,000 floor keeps them.
+      maxTokens: Math.min(6000, Math.max(3000, Math.round(rawText.length * 0.8))),
       onWait: hooks?.onWait,
     },
     providers,
