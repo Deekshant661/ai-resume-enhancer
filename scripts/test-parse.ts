@@ -100,3 +100,18 @@ main().catch((e) => {
   console.error(e);
   process.exit(1);
 });
+
+// Regression: pdf.js items must keep their line breaks (one-line text hid a 2nd job from the LLM).
+import { itemsToLines } from "../src/lib/parse/pdf-lines";
+{
+  const items = [
+    { str: "Acme Corp", transform: [1, 0, 0, 1, 50, 700], hasEOL: true },
+    { str: "• Built X", transform: [1, 0, 0, 1, 50, 688], hasEOL: true },
+    { str: "Beta Inc", transform: [1, 0, 0, 1, 50, 670] },
+    { str: "Remote", transform: [1, 0, 0, 1, 400, 670], hasEOL: true },
+    { str: "Intern", transform: [1, 0, 0, 1, 50, 658] },
+  ];
+  const t = itemsToLines(items);
+  if (t !== "Acme Corp\n• Built X\nBeta Inc Remote\nIntern") throw new Error("itemsToLines: " + JSON.stringify(t));
+  console.log("ok itemsToLines keeps line breaks");
+}

@@ -4,6 +4,7 @@
 import "./pdf-polyfill";
 import { getDocument } from "pdfjs-dist/legacy/build/pdf.mjs";
 import { extractLinkText } from "./links";
+import { itemsToLines } from "./pdf-lines";
 
 export async function extractPdfText(buffer: Buffer): Promise<string> {
   const loadingTask = getDocument({
@@ -17,10 +18,7 @@ export async function extractPdfText(buffer: Buffer): Promise<string> {
     for (let i = 1; i <= doc.numPages; i++) {
       const page = await doc.getPage(i);
       const content = await page.getTextContent();
-      const line = content.items
-        .map((item) => ("str" in item ? item.str : ""))
-        .join(" ");
-      pages.push(line);
+      pages.push(itemsToLines(content.items));
     }
     return (pages.join("\n\n").replace(/[ \t]+/g, " ").trim() + (await extractLinkText(doc))).trim();
   } finally {

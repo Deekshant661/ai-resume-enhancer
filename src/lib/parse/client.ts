@@ -3,10 +3,12 @@
 // LLM step. Heavy libs are dynamically imported so they stay out of the
 // first-load bundle. Idea adapted from ats-screener (MIT, Sunny Patel).
 import { extractLinkText } from "./links";
+import { itemsToLines } from "./pdf-lines";
 
 const MAX_BYTES = 5 * 1024 * 1024;
 const DOCX_MIME =
   "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
+
 
 const tidy = (s: string) => s.replace(/[ \t]+/g, " ").trim();
 
@@ -21,9 +23,7 @@ async function pdfText(buf: ArrayBuffer): Promise<string> {
     const pages: string[] = [];
     for (let i = 1; i <= doc.numPages; i++) {
       const content = await (await doc.getPage(i)).getTextContent();
-      pages.push(
-        content.items.map((it) => ("str" in it ? it.str : "")).join(" "),
-      );
+      pages.push(itemsToLines(content.items));
     }
     return tidy(pages.join("\n\n")) + (await extractLinkText(doc));
   } finally {
