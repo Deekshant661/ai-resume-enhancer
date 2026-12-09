@@ -19,7 +19,8 @@ Rules:
 - Each experience bullet is one achievement/responsibility line, without the leading bullet character.
 - "skills" is a flat list of individual skills (split comma/pipe-separated lists).
 - "achievements" holds awards, publications, competitive-programming results and similar lines (one per entry, without the bullet character).
-- Include EVERY experience entry (internships too), every project and every achievement; never stop early or summarize.`;
+- Include EVERY experience entry (internships too), every project and every achievement; never stop early or summarize.
+- Before answering, count the employer/role entries (each has its own date range, e.g. "Jul 2025 - Aug 2025") and the project headings in the text. "experience" and "projects" must contain exactly that many entries, in the original order.`;
 
 export function parseResumeUser(rawText: string): string {
   return `Parse this resume text into the JSON structure:\n\n---\n${rawText}\n---`;

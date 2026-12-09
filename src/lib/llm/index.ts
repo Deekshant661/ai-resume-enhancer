@@ -63,6 +63,8 @@ export async function llmParseResume(
       // (1,500 for a 4K-char resume) made it silently drop the last sections
       // (a second job, later projects). 0.8x with a 3,000 floor keeps them.
       maxTokens: Math.min(6000, Math.max(3000, Math.round(rawText.length * 0.8))),
+      // Copy, don't improvise: at 0.2 the model sometimes skipped a role.
+      temperature: 0,
       onWait: hooks?.onWait,
     },
     providers,
